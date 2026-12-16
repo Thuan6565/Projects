@@ -465,29 +465,28 @@ local function ShotAura()
                     if tool.Name:lower():find("shotgun") then
                         for i = 1, 6 do
                             pelletTable[tostring(i)] = enemy.Humanoid
-                        else
-                            pelletTable["1"]= enemy.Humanoid
                         end
+                    else
+                        pelletTable["1"]= enemy.Humanoid
                     end
-                end
-
-                local ShotArgs = {
-                    game.workspace:GetServerTimeNow(),
-                    tool,
-                    CFrame.new(enemy.Head.Position * CFrame.new(0,1.0,0), enemy.Head.Position),
-                    pelletTable
-                }
-                local ReloadRemote = ReplicatedStorage.Remotes.Weapon.Reload
-                local ShootRemote = ReplicatedStorage.Remotes.Weapon.Shoot
-                local success, err = pcall(function()
-                    ShootRemote:FireServer(unpack(ShotArgs))
-                    print("OK")
-                end)
-
-                if AutoReloadIsOn == true then
-                    success, err = pcall(function()
-                        ReloadRemote:FireServer(game.workspace:GetServerTimeNow(), tool)
+                    local ShotArgs = {
+                        game.workspace:GetServerTimeNow(),
+                        tool,
+                        CFrame.new(enemy.Head.Position + Vector3.new(0,0.1,0), enemy.Head.Position),
+                        pelletTable
+                    }
+                    local ReloadRemote = ReplicatedStorage.Remotes.Weapon.Reload
+                    local ShootRemote = ReplicatedStorage.Remotes.Weapon.Shoot
+                    local success, err = pcall(function()
+                        ShootRemote:FireServer(unpack(ShotArgs))
+                        print("OK")
                     end)
+
+                    if AutoReloadIsOn == true then
+                        success, err = pcall(function()
+                            ReloadRemote:FireServer(game.workspace:GetServerTimeNow(), tool)
+                        end)
+                    end
                 end
             end
         end
