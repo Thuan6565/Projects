@@ -28,9 +28,27 @@ local Window = WindUI:CreateWindow({
 
 local MTab = Window:Tab({
     Title = "Farm Tab",
-    Icon = "bird",
+    Icon = "house",
 })
 
+local VTab = Window:Tab({
+    Title = "Visual Tab",
+    Icon = "eye",
+})
+
+local ATab = Window:Tab({
+    Title = "Auto Tab",
+    Icon = "settings",
+})
+
+
+local STab = Window:Tab({
+    Title = "Setting Tab",
+    Icon = "settings",
+})
+
+
+print("Test 1")
 -------------------------------------------------------------------------------------------
 ---------------------------Locals----------------------------------------------------------
 
@@ -50,15 +68,39 @@ end)
 
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local SelectedWeapon
 local SelectWeapon
 
 local CommFEvent = game:GetService("ReplicatedStorage").Remotes.CommF_
+local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
+local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
+
+local CollectionService = game:GetService("CollectionService")
+
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
+local Sea1 = false
+local Sea2 = false
+local Sea3 = false
 
+if PlaceID == 2753915549 then
+    Sea1 = true
+elseif PlaceID == 4442272183 then
+    Sea2 = true
+elseif PlaceID == 7449423635 then
+    Sea3 = true
+end
+
+
+
+local Ms,NameQuest, NameMon,QuestLv,CFrameQ,CFrameMon
+local FarmPos, MonName
+local BringMob = false
+
+print("Test 2")
 function CheckLevel()
     local Levels = game:GetService("Players").LocalPlayer.Data.Level.Value
     if Sea1 then
@@ -67,133 +109,133 @@ function CheckLevel()
             NameQuest = "BanditQuest1"
             QuestLv = 1
             NameMon = "Bandit"
-            CFrameQ = CFrame.new(1060.9383544922, 16.455066680908, 1547.7841796875)
-            CFrameMon = CFrame.new(1038.5533447266, 41.296249389648, 1576.5098876953)
+            CFrameQ = CFrame.new(1050.85, 14.69, 1555.51)
+            CFrameMon = CFrame.new(948.84, 14.52, 1555.79)
         elseif ((Levels == 10) or (Levels <= 14) or (SelectMonster == "Monkey")) then
             Ms = "Monkey"
             NameQuest = "JungleQuest"
             QuestLv = 1
             NameMon = "Monkey"
-            CFrameQ = CFrame.new(- 1601.6553955078, 36.85213470459, 153.38809204102)
-            CFrameMon = CFrame.new(- 1448.1446533203, 50.851993560791, 63.60718536377)
+            CFrameQ = CFrame.new(-1681.54, 49.93, 175.11)
+            CFrameMon = CFrame.new(-1557.85, 28.10, 281.01)
         elseif ((Levels == 15) or (Levels <= 29) or (SelectMonster == "Gorilla")) then
             Ms = "Gorilla"
             NameQuest = "JungleQuest"
             QuestLv = 2
             NameMon = "Gorilla"
-            CFrameQ = CFrame.new(- 1601.6553955078, 36.85213470459, 153.38809204102)
-            CFrameMon = CFrame.new(- 1142.6488037109, 40.462348937988, - 515.39227294922)
+            CFrameQ = CFrame.new(-1681.54, 49.93, 175.11)
+            CFrameMon = CFrame.new(-1420.70, 26.63, -546.97)
         elseif ((Levels == 30) or (Levels <= 39) or (SelectMonster == "Pirate")) then
             Ms = "Pirate"
             NameQuest = "BuggyQuest1"
             QuestLv = 1
             NameMon = "Pirate"
-            CFrameQ = CFrame.new(- 1140.1761474609, 4.752049446106, 3827.4057617188)
-            CFrameMon = CFrame.new(- 1201.0881347656, 40.628940582275, 3857.5966796875)
+            CFrameQ = CFrame.new(-1151.86, 17.30, 3861.34)
+            CFrameMon = CFrame.new(-1215.83, 17.30, 3954.84)
         elseif ((Levels == 40) or (Levels <= 59) or (SelectMonster == "Brute")) then
             Ms = "Brute"
             NameQuest = "BuggyQuest1"
             QuestLv = 2
             NameMon = "Brute"
-            CFrameQ = CFrame.new(- 1140.1761474609, 4.752049446106, 3827.4057617188)
-            CFrameMon = CFrame.new(- 1387.5324707031, 24.592035293579, 4100.9575195313)
+            CFrameQ = CFrame.new(-1151.86, 17.30, 3861.34)
+            CFrameMon = CFrame.new(-1266.87, 36.46, 4355.20)
         elseif ((Levels == 60) or (Levels <= 74) or (SelectMonster == "Desert Bandit")) then
             Ms = "Desert Bandit"
             NameQuest = "DesertQuest"
             QuestLv = 1
             NameMon = "Desert Bandit"
-            CFrameQ = CFrame.new(896.51721191406, 6.4384617805481, 4390.1494140625)
-            CFrameMon = CFrame.new(984.99896240234, 16.109552383423, 4417.91015625)
+            CFrameQ = CFrame.new(920.54, 5.90, 4206.49)
+            CFrameMon = CFrame.new(923.33, 5.90, 4510.57)
         elseif ((Levels == 75) or (Levels <= 89) or (SelectMonster == "Desert Officer")) then
             Ms = "Desert Officer"
             NameQuest = "DesertQuest"
             QuestLv = 2
             NameMon = "Desert Officer"
-            CFrameQ = CFrame.new(896.51721191406, 6.4384617805481, 4390.1494140625)
-            CFrameMon = CFrame.new(1547.1510009766, 14.452038764954, 4381.8002929688)
+            CFrameQ = CFrame.new(920.54, 5.90, 4206.49)
+            CFrameMon = CFrame.new(1487.45, 13.73, 4224.99)
         elseif ((Levels == 90) or (Levels <= 99) or (SelectMonster == "Snow Bandit")) then
             Ms = "Snow Bandit"
             NameQuest = "SnowQuest"
             QuestLv = 1
             NameMon = "Snow Bandit"
-            CFrameQ = CFrame.new(1386.8073730469, 87.272789001465, - 1298.3576660156)
-            CFrameMon = CFrame.new(1356.3028564453, 105.76865386963, - 1328.2418212891)
+            CFrameQ = CFrame.new(1399.98, 78.03, -1309.64)
+            CFrameMon = CFrame.new(1301.92, 90.53, -1365.20)
         elseif ((Levels == 100) or (Levels <= 119) or (SelectMonster == "Snowman")) then
             Ms = "Snowman"
             NameQuest = "SnowQuest"
             QuestLv = 2
             NameMon = "Snowman"
-            CFrameQ = CFrame.new(1386.8073730469, 87.272789001465, - 1298.3576660156)
-            CFrameMon = CFrame.new(1218.7956542969, 138.01184082031, - 1488.0262451172)
+            CFrameQ = CFrame.new(1399.98, 78.03, -1309.64)
+            CFrameMon = CFrame.new(1229.41, 97.39, -1489.50)
         elseif ((Levels == 120) or (Levels <= 149) or (SelectMonster == "Chief Petty Officer")) then
             Ms = "Chief Petty Officer"
             NameQuest = "MarineQuest2"
             QuestLv = 1
             NameMon = "Chief Petty Officer"
-            CFrameQ = CFrame.new(- 5035.49609375, 28.677835464478, 4324.1840820313)
-            CFrameMon = CFrame.new(- 4931.1552734375, 65.793113708496, 4121.8393554688)
+            CFrameQ = CFrame.new(-4700.81, 5.89, 4225.60)
+            CFrameMon = CFrame.new(-4809.95, 14.21, 4261.48)
         elseif ((Levels == 150) or (Levels <= 174) or (SelectMonster == "Sky Bandit")) then
             Ms = "Sky Bandit"
             NameQuest = "SkyQuest"
             QuestLv = 1
             NameMon = "Sky Bandit"
-            CFrameQ = CFrame.new(- 4842.1372070313, 717.69543457031, - 2623.0483398438)
-            CFrameMon = CFrame.new(- 4955.6411132813, 365.46365356445, - 2908.1865234375)
+            CFrameQ = CFrame.new(-5404.85, 410.73, -696.33)
+            CFrameMon = CFrame.new(-5116.85, 279.19, -968.18)
         elseif ((Levels == 175) or (Levels <= 189) or (SelectMonster == "Dark Master")) then
             Ms = "Dark Master"
             NameQuest = "SkyQuest"
             QuestLv = 2
             NameMon = "Dark Master"
-            CFrameQ = CFrame.new(- 4842.1372070313, 717.69543457031, - 2623.0483398438)
-            CFrameMon = CFrame.new(- 5148.1650390625, 439.04571533203, - 2332.9611816406)
+            CFrameQ = CFrame.new(-5404.85, 410.73, -696.33)
+            CFrameMon = CFrame.new(-5319.40, 501.51, -373.08)
         elseif ((Levels == 190) or (Levels <= 209) or (SelectMonster == "Prisoner")) then
             Ms = "Prisoner"
             NameQuest = "PrisonerQuest"
             QuestLv = 1
             NameMon = "Prisoner"
-            CFrameQ = CFrame.new(5310.60547, 0.350014925, 474.946594, 0.0175017118, 0, 0.999846935, 0, 1, 0, - 0.999846935, 0, 0.0175017118)
-            CFrameMon = CFrame.new(4937.31885, 0.332031399, 649.574524, 0.694649816, 0, - 0.719348073, 0, 1, 0, 0.719348073, 0, 0.694649816)
+            CFrameQ = CFrame.new(5207.78, 19.56, 731.94)
+            CFrameMon = CFrame.new(5285.28, 10.32, 454.42)
         elseif ((Levels == 210) or (Levels <= 249) or (SelectMonster == "Dangerous Prisoner")) then
             Ms = "Dangerous Prisoner"
             NameQuest = "PrisonerQuest"
             QuestLv = 2
             NameMon = "Dangerous Prisoner"
-            CFrameQ = CFrame.new(5310.60547, 0.350014925, 474.946594, 0.0175017118, 0, 0.999846935, 0, 1, 0, - 0.999846935, 0, 0.0175017118)
-            CFrameMon = CFrame.new(5099.6626, 0.351562679, 1055.7583, 0.898906827, 0, - 0.438139856, 0, 1, 0, 0.438139856, 0, 0.898906827)
+            CFrameQ = CFrame.new(5207.78, 19.56, 731.94)
+            CFrameMon = CFrame.new(5290.91, 10.32, 1029.11)
         elseif ((Levels == 250) or (Levels <= 274) or (SelectMonster == "Toga Warrior")) then
             Ms = "Toga Warrior"
             NameQuest = "ColosseumQuest"
             QuestLv = 1
             NameMon = "Toga Warrior"
-            CFrameQ = CFrame.new(- 1577.7890625, 7.4151420593262, - 2984.4838867188)
-            CFrameMon = CFrame.new(- 1872.5166015625, 49.080215454102, - 2913.810546875)
+            CFrameQ = CFrame.new(-1339.46, 12.48, -2928.00)
+            CFrameMon = CFrame.new(-1635.29, 12.21, -2746.66)
         elseif ((Levels == 275) or (Levels <= 299) or (SelectMonster == "Gladiator")) then
             Ms = "Gladiator"
             NameQuest = "ColosseumQuest"
             QuestLv = 2
             NameMon = "Gladiator"
-            CFrameQ = CFrame.new(- 1577.7890625, 7.4151420593262, - 2984.4838867188)
-            CFrameMon = CFrame.new(- 1521.3740234375, 81.203170776367, - 3066.3139648438)
+            CFrameQ = CFrame.new(-1339.46, 12.48, -2928.00)
+            CFrameMon = CFrame.new(-1169.26, 12.21, -3253.44)
         elseif ((Levels == 300) or (Levels <= 324) or (SelectMonster == "Military Soldier")) then
             Ms = "Military Soldier"
             NameQuest = "MagmaQuest"
             QuestLv = 1
             NameMon = "Military Soldier"
-            CFrameQ = CFrame.new(- 5316.1157226563, 12.262831687927, 8517.00390625)
-            CFrameMon = CFrame.new(- 5369.0004882813, 61.24352645874, 8556.4921875)
+            CFrameQ =  CFrame.new(-5310.51, 18.47, 8483.42)
+            CFrameMon = CFrame.new(-5635.54, 33.83, 8389.80)
         elseif ((Levels == 325) or (Levels <= 374) or (SelectMonster == "Military Spy")) then
             Ms = "Military Spy"
             NameQuest = "MagmaQuest"
             QuestLv = 2
             NameMon = "Military Spy"
-            CFrameQ = CFrame.new(- 5316.1157226563, 12.262831687927, 8517.00390625)
-            CFrameMon = CFrame.new(- 5787.00293, 75.8262634, 8651.69922, 0.838590562, 0, - 0.544762194, 0, 1, 0, 0.544762194, 0, 0.838590562)
+            CFrameQ = CFrame.new(-5310.51, 18.47, 8483.42)
+            CFrameMon = CFrame.new(-5844.06, 96.74, 8813.41)
         elseif ((Levels == 375) or (Levels <= 399) or (SelectMonster == "Fishman Warrior")) then
             Ms = "Fishman Warrior"
             NameQuest = "FishmanQuest"
             QuestLv = 1
             NameMon = "Fishman Warrior"
-            CFrameQ = CFrame.new(61122.65234375, 18.497442245483, 1569.3997802734)
+            CFrameQ = CFrame.new(61406.62, 24.94, 1624.13)
             CFrameMon = CFrame.new(60844.10546875, 98.462875366211, 1298.3985595703)
             if (_G.AutoLevel and ((CFrameMon.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude > 3000)) then
                 game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(61163.8515625, 11.6796875, 1819.7841796875))
@@ -203,18 +245,18 @@ function CheckLevel()
             NameQuest = "FishmanQuest"
             QuestLv = 2
             NameMon = "Fishman Commando"
-            CFrameQ = CFrame.new(61122.65234375, 18.497442245483, 1569.3997802734)
-            CFrameMon = CFrame.new(61738.3984375, 64.207321166992, 1433.8375244141)
+            CFrameQ = CFrame.new(61406.62, 24.94, 1624.13)
+            CFrameMon = CFrame.new(61810.52, 24.93, 1424.98)
             if (_G.AutoLevel and ((CFrameMon.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude > 3000)) then
                 game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(61163.8515625, 11.6796875, 1819.7841796875))
             end
-        elseif ((Levels == 10) or (Levels <= 474) or (SelectMonster == "God's Guard")) then
+        elseif ((Levels == 450) or (Levels <= 474) or (SelectMonster == "God's Guard")) then
             Ms = "God's Guard"
             NameQuest = "SkyExp1Quest"
             QuestLv = 1
             NameMon = "God's Guard"
-            CFrameQ = CFrame.new(- 4721.8603515625, 845.30297851563, - 1953.8489990234)
-            CFrameMon = CFrame.new(- 4628.0498046875, 866.92877197266, - 1931.2352294922)
+            CFrameQ = CFrame.new(-4312.24, 1087.13, -557.96)
+            CFrameMon = CFrame.new(-4275.97, 1089.61, -439.91)
             if (_G.AutoLevel and ((CFrameMon.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude > 3000)) then
                 game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 4607.82275, 872.54248, - 1667.55688))
             end
@@ -223,8 +265,8 @@ function CheckLevel()
             NameQuest = "SkyExp1Quest"
             QuestLv = 2
             NameMon = "Shanda"
-            CFrameQ = CFrame.new(- 7863.1596679688, 5545.5190429688, - 378.42266845703)
-            CFrameMon = CFrame.new(- 7685.1474609375, 5601.0751953125, - 441.38876342773)
+            CFrameQ = CFrame.new(-5951.07, 5469.16, 2086.44)
+            CFrameMon = CFrame.new(-5923.47, 5480.90, 1870.65)
             if (_G.AutoLevel and ((CFrameMon.Position - game.Players.LocalPlayer.Character.HumanoidRootPart.Position).Magnitude > 3000)) then
                 game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 7894.6176757813, 5547.1416015625, - 380.29119873047))
             end
@@ -233,29 +275,29 @@ function CheckLevel()
             NameQuest = "SkyExp2Quest"
             QuestLv = 1
             NameMon = "Royal Squad"
-            CFrameQ = CFrame.new(- 7903.3828125, 5635.9897460938, - 1410.923828125)
-            CFrameMon = CFrame.new(- 7654.2514648438, 5637.1079101563, - 1407.7550048828)
+            CFrameQ = CFrame.new(-7031.45, 5591.91, 1352.32)
+            CFrameMon = CFrame.new(-6830.30, 5556.64, 1222.09)
         elseif ((Levels == 550) or (Levels <= 624) or (SelectMonster == "Royal Soldier")) then
             Ms = "Royal Soldier"
             NameQuest = "SkyExp2Quest"
             QuestLv = 2
             NameMon = "Royal Soldier"
-            CFrameQ = CFrame.new(- 7903.3828125, 5635.9897460938, - 1410.923828125)
-            CFrameMon = CFrame.new(- 7760.4106445313, 5679.9077148438, - 1884.8112792969)
+            CFrameQ = CFrame.new(-7031.45, 5591.91, 1352.32)
+            CFrameMon = CFrame.new(-7013.39, 5540.59, 938.14)
         elseif ((Levels == 625) or (Levels <= 649) or (SelectMonster == "Galley Pirate")) then
             Ms = "Galley Pirate"
             NameQuest = "FountainQuest"
             QuestLv = 1
             NameMon = "Galley Pirate"
-            CFrameQ = CFrame.new(5258.2788085938, 38.526931762695, 4050.044921875)
-            CFrameMon = CFrame.new(5557.1684570313, 152.32717895508, 3998.7758789063)
+            CFrameQ = CFrame.new(5262.87, 76.09, 4089.96)
+            CFrameMon = CFrame.new(5530.00, 71.14, 3996.04)
         elseif ((Levels >= 650) or (SelectMonster == "Galley Captain")) then
             Ms = "Galley Captain"
             NameQuest = "FountainQuest"
             QuestLv = 2
             NameMon = "Galley Captain"
-            CFrameQ = CFrame.new(5258.2788085938, 38.526931762695, 4050.044921875)
-            CFrameMon = CFrame.new(5677.6772460938, 92.786109924316, 4966.6323242188)
+            CFrameQ = CFrame.new(5262.87, 76.09, 4089.96)
+            CFrameMon = CFrame.new(5467.56, 90.99, 4801.28)
         end
     end
     if Sea2 then
@@ -706,20 +748,22 @@ function CheckLevel()
             CFrameMon = CFrame.new(10816.8477, -2088.41479, 10082.3506)
         end
     end
+    return Ms, NameQuest, QuestLv, NameMon, CFrameQ, CFrameMon
 end
-
+print("Test 3")
 _G.StartTween = false
 _G.StopTween = false
-local TweenSpeed = 350
+local TweenSpeed = 230
 local CurrentTween = nil
 
 local function TweenToLocation(pos)
     local PlayerHUMS = PlayerHUM
     local Speed = TweenSpeed
 
-    if Speed > 350 then
-        Speed = TweenSpeed
+    if Speed > 230 then
+        Speed = 230
     end
+
 
     local TweenInfos = TweenInfo.new((PlayerHUMS.Position - pos.Position).Magnitude / Speed, Enum.EasingStyle.Linear)
 
@@ -739,6 +783,7 @@ local function TweenToLocation(pos)
             lbv.MaxForce = math.huge
             lbv.Name = "LBodyVel"
         end
+        if CurrentTween then CurrentTween:Cancel() end
         CurrentTween = Tween
         Tween:Play()
     end
@@ -749,9 +794,18 @@ local function TweenToLocation(pos)
         if ATT then ATT:Destroy() end
         _G.StartTween = false
     end
+
+    return Tween
 end
 
+local function StopTween()
+    TweenToLocation(PlayerHUM.CFrame)
+    task.wait()
+    _G.StartTween = false
+end
+print("Test 4")
 local function EquipWeapon(name)
+    if LocalPlayer.Character:FindFirstChild(name) then return end
     if LocalPlayer.Backpack:FindFirstChild(name) then
         local Weapon = LocalPlayer.Backpack:FindFirstChild(name)
         Character.Humanoid:EquipTool(Weapon)
@@ -793,7 +847,7 @@ local function GetNearEnemy(list, folder)
     end
     return Nil
 end
-
+print("Test 5")
 
 local function GetEquipedTool()
     local Char = Character
@@ -809,6 +863,13 @@ local function GetEquipedTool()
     return nil
 end
 
+local function BusoEnabled()
+    local char = LocalPlayer.Character
+    if char and not char:FindFirstChild("HasBuso") then
+        CommFEvent:InvokeServer("Buso")
+    end
+end
+
 local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -820,9 +881,6 @@ local function GetAttack()
     if not etool then return end
 
     pcall(function()
-        local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
-        local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
-
         if (# List > 0) then
             RegisterAttack:FireServer(9e-9)
             RegisterHit:FireServer(enemy, List)
@@ -881,6 +939,441 @@ task.spawn(function()
 end)
 
 
+_G.AutoLevel = false
+print("Test 6")
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoLevel == true then
+            pcall(function()
+                local Ms, NameQuest, QuestLv, NameMon, CFrameQ, CFrameMon = CheckLevel()
+                local QuestWin = LocalPlayer.PlayerGui.HUDRoot.Root.HUD.CoreSafeArea:FindFirstChild("QuestWindow")
+                if not QuestWin or (not string.find(QuestWin.Title_1.Text, NameMon)) then
+                    CommFEvent:InvokeServer("AbandonQuest")
+                    if (CFrameQ.Position - PlayerHUM.Position).Magnitude >= 5 then
+                        local t = TweenToLocation(CFrameQ)
+                        if t then t.Completed:Wait() end
+                    else
+                        CommFEvent:InvokeServer("StartQuest", NameQuest, QuestLv)
+                    end
+                else
+                     local HaveEnemy = false
+                    for _, enemy in pairs(game.workspace.Enemies:GetChildren()) do
+                        if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                            if enemy.Name == Ms then
+                                local PosC = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                local tween = TweenToLocation(PosC)
+                                if tween then tween.Completed:Wait() end
+                                enemy.Humanoid.WalkSpeed = 0
+                                enemy.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                HaveEnemy = true
+                                repeat
+                                    task.wait(0.1)
+                                    EquipWeapon(SelectWeapon)
+                                    PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    GetAttack()
+                                    BusoEnabled()
+                                    BringMob = true
+                                    FarmPos = enemy.HumanoidRootPart.CFrame
+                                    MonName = enemy.Name
+                                until _G.AutoLevel == false or not enemy.Parent or enemy.Humanoid.Health <= 0 or not QuestWin.Parent
+                                BringMob = false
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                            end
+                        end
+                    end
+                    if not HaveEnemy then
+                        local FoundSpawn = false
+                        for _, en in pairs(workspace._WorldOrigin.EnemySpawns:GetChildren()) do
+                            if string.find(en.Name, NameMon) then
+                                local dist = (PlayerHUM.Position - en.Position).Magnitude
+                                if dist > 25 and dist < 100 then
+                                    FoundSpawn = true
+                                    local t = TweenToLocation(en.CFrame * CFrame.new(0, 20, 0))
+                                if t then t.Completed:Wait() end
+                                    break
+                               end
+                            end
+                        end
+                        if not FoundSpawn and (CFrameMon.Position - PlayerHUM.Position).Magnitude > 10 then
+                            local t = TweenToLocation(CFrameMon)
+                            if t then t.Completed:Wait() end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+print("Test 7")
+
+_G.AutoFarmNearest = false
+local Distancesss = 5500
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoFarmNearest == true then
+            pcall(function()
+                local nearestEnemy = nil
+                local minDist = Distancesss or 5500
+
+                for _, enemys in pairs(workspace.Enemies:GetChildren()) do
+                    local hrp = enemys:FindFirstChild("HumanoidRootPart")
+                    local hum = enemys:FindFirstChild("Humanoid")
+                    if hrp and hum and hum.Health > 0 then
+                        local dist = (PlayerHUM.Position - hrp.Position).Magnitude
+                        if dist < minDist then
+                            minDist = dist
+                            nearestEnemy = enemys
+                        end
+                    end
+                end
+
+                if nearestEnemy then
+                    local PosF = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                    local Tween = TweenToLocation(PosF)
+                    if Tween then Tween.Completed:Wait() end
+                    nearestEnemy.Humanoid.WalkSpeed = 0
+                    nearestEnemy.HumanoidRootPart.Size = Vector3.new(50, 50, 50)
+                    repeat
+                        task.wait(0.1)
+                        EquipWeapon(SelectWeapon)
+                        PlayerHUM.CFrame = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                        GetAttack()
+                        BusoEnabled()
+                        BringMob = true
+                        FarmPos = nearestEnemy.HumanoidRootPart.CFrame
+                        MonName = nearestEnemy.Name
+                    until _G.AutoFarmNearest == false or not nearestEnemy.Parent or nearestEnemy.Humanoid.Health <= 0 or (PlayerHUM.Position - nearestEnemy.HumanoidRootPart.Position).Magnitude > (Distancesss or 5500)
+                    local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                    local AT = PlayerHUM:FindFirstChild("Atacc")
+                    if BLV then BLV:Destroy() end
+                    if AT then AT:Destroy() end
+                    BringMob = false
+                end
+            end)
+        end
+    end
+end)
+
+_G.BringMob = false
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.BringMob == true and BringMob == true then
+            pcall(function()
+                sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+                for _, enemys in pairs(game.workspace.Enemies:GetChildren()) do
+                    if enemys:FindFirstChild("HumanoidRootPart") and enemys:FindFirstChild("Humanoid") and enemys.Humanoid.Health > 0 then
+                        if (PlayerHUM.Position - enemys.HumanoidRootPart.Position).Magnitude < 350 then
+                            if enemys.Name == MonName then
+                                local EH = enemys.HumanoidRootPart
+                                local EHM = enemys.Humanoid
+                                EH.CFrame = FarmPos
+                                EH.CanCollide = false
+                                EHM.WalkSpeed = 0
+                                if EHM:FindFirstChild("Animator") then
+                                    EHM.Animator:Destroy() 
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+_G.AutoChest = false
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoChest == true then
+            pcall(function()
+                local CharDis = Character:GetPivot().Position
+                local minDis, NearChest = math.huge, nil
+                local ChestTag = CollectionService:GetTagged("_ChestTagged")
+
+                for num = 1, # ChestTag do
+                    local ChestL = ChestTag[num]
+                    local Distance = (ChestL:GetPivot().Position - CharDis).Magnitude
+                    if (not ChestL:GetAttribute("IsDisabled")) and (Distance < minDis) then
+                       minDis, NearChest = Distance, ChestL 
+                    end
+                end
+                if NearChest then
+                    local ChestCFrame = CFrame.new(NearChest:GetPivot().Position)
+                    local tween = TweenToLocation(ChestCFrame)
+                    if tween then
+                        tween.Completed:Wait()
+                    end
+                else
+                    local Atacc = PlayerHUM:FindFirstChild("Atacc")
+                    local BVL = PlayerHUM:FindFirstChild("LBodyVel")
+
+                    if BVL then BVL:Destroy() end
+                    if Atacc then Atacc:Destroy() end
+                end
+            end)
+        end
+    end
+end)
+
+_G.ESPChest = false
+_G.ESPPlayer = false
+_G.ESPFlower = false
+_G.ESPFruit = false
+
+local function CreateESP(object, color, types)
+    if not object or object:FindFirstChild("CustomESP_Highlight") then return end
+
+    local Highlight = Instance.new("Highlight")
+    Highlight.Name = "CustomESP_Highlight"
+    Highlight.FillColor = color
+    Highlight.OutlineColor = color
+    Highlight.FillTransparency = 0.5
+    Highlight.OutlineTransparency = 0
+    Highlight.Parent = object
+
+    local bill = Instance.new("BillboardGui")
+    bill.Name = "CustomESP_Bill"
+    bill.Adornee = object:FindFirstChild("HumanoidRootPart") or object:FindFirstChild("Handle") or object
+    bill.Size = UDim2.new(0, 200, 0, 50)
+    bill.StudsOffset = Vector3.new(0, 2.5, 0)
+    bill.AlwaysOnTop = true
+    bill.Parent = object
+
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(1, 0, 1, 0)
+    text.BackgroundTransparency = 1
+    text.TextColor3 = color
+    text.TextStrokeTransparency = 0 
+    text.TextSize = 14
+    text.Font = Enum.Font.GothamBold
+    text.Parent = bill
+    
+    Highlight:SetAttribute("ESPType", types)
+    bill:SetAttribute("ESPType", types)
+
+    local connection
+    connection = RunService.Heartbeat:Connect(function()
+        if not object or not object.Parent or not bill.Parent then
+            if connection then connection:Disconnect() end
+            return
+        end
+        if not PlayerHUM or not PlayerHUM.Parent then return end
+
+        local dist = math.floor((object:GetPivot().Position - PlayerHUM.Position).Magnitude)
+
+        if types == "Fruit" then
+            text.Text = "Fruit: " .. object.Name .. "\n[" .. dist .. "m]"
+        elseif types == "Player" then
+            local hum = object:FindFirstChildOfClass("Humanoid")
+            local hp = hum and math.floor(hum.Health) or 0
+            text.Text = object.Name .. " [" .. hp .. " HP]\n[" .. dist .. "m]"
+        elseif types == "Flower" then
+            text.Text = "Flower: " .. object.Name .. "\n[" .. dist .. "m]"
+        elseif types == "Chest" then
+            text.Text = "Chest\n[" .. dist .. "m]"
+        end
+    end)
+end
+
+local function DeleteESP(types)
+    for _, v in ipairs(workspace:GetDescendants()) do
+        if v.Name == "CustomESP_Highlight" or v.Name == "CustomESP_Bill" then
+            if not types or v:GetAttribute("ESPType") == types then
+                v:Destroy()
+            end
+        end
+    end
+end
+
+
+
+task.spawn(function()
+    while task.wait(0.5) do
+        if (_G.ESPPlayer == true) then
+            local Color = nil
+            for _, playerssss in pairs(Players:GetPlayers()) do
+                if playerssss ~= LocalPlayer and playerssss.Character then
+                    if playerssss.Character:FindFirstChild("HumanoidRootPart") and playerssss.Character:FindFirstChild("Humanoid") and playerssss.Character.Humanoid.Health > 0 then
+                        if playerssss.Team == LocalPlayer.Team then
+                            Color = Color3.fromRGB(0, 0, 254)
+                        else
+                            Color = Color3.fromRGB(255,0,0)
+                        end
+                        CreateESP(playerssss.Character, Color, "Player")
+                    end
+                end
+            end
+        else
+            DeleteESP("Player")
+        end
+        if _G.ESPChest == true then
+           local ChestTag = game:GetService("CollectionService"):GetTagged("_ChestTagged")
+           for _, chest in pairs(ChestTag) do
+               if not chest:GetAttribute("IsDisabled") then
+                    CreateESP(chest, Color3.fromRGB(255, 215, 0), "Chest") 
+                else
+                    if chest:FindFirstChild("CustomESP_Highlight") then
+                        chest.CustomESP_Highlight:Destroy()
+                    end
+                    if chest:FindFirstChild("CustomESP_Bill") then
+                        chest.CustomESP_Bill:Destroy()
+                    end
+                end
+            end
+        end
+        if _G.ESPFruit == true then
+            for _, fr in pairs(game.workspace:GetChildren()) do
+                if string.find(fr.Name, "Fruit") then
+                    if fr:IsA("Tool") and fr:FindFirstChild("Handle") then
+                        --local handleF = fr:FindFirstChild("Handle")
+                        CreateESP(fr, Color3.fromRGB(255,255,255), "Fruit")
+                    end
+                end
+            end
+        end
+
+        if _G.ESPFLower == true then
+            --Qua Sea 2 roi tinh tiep
+        end
+    end
+end)
+
+_G.AutoSaber = false
+local V1 = true
+local V2 = false
+local V3 = false
+local V4 = false
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoSaber == true then
+            pcall(function()
+                local Jungle = workspace.Map:FindFirstChild("Jungle")
+                if (V2 == true) or (V3 == true) or (Jungle and Jungle.Final.Part.Transparency == 0) then
+                    if (V1 == true and game:GetService("Workspace").Map.Jungle.QuestPlates.Door.Transparency == 0) then 
+                        if (Vector3.new(-1658.34, 56.48, 152.14) - PlayerHUM.Position).Magnitude < 5000 then
+                            local P1 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate1.Button.CFrame
+                            local P2 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate2.Button.CFrame
+                            local P3 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate3.Button.CFrame
+                            local P4 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate4.Button.CFrame
+                            local P5 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate5.Button.CFrame
+
+                            local tween1 = TweenToLocation(P1)
+                            task.wait(5)
+                            local tween2 = TweenToLocation(P2)
+                            task.wait(5)
+                            local tween3 = TweenToLocation(P3)
+                            task.wait(5)
+                            local tween4 = TweenToLocation(P4)
+                            task.wait(5)
+                            local tween5 = TweenToLocation(P5)
+                            
+                            if not game:GetService("Workspace").Map:FindFirstChild("Desert") then 
+                                local st = TweenToLocation(CFrame.new(1146.44, 2.97, 4376.18))
+                                if st then st.Completed:Wait() end
+                            end
+                            V2 = true
+                            V1 = false
+                        else
+                            local t = TweenToLocation(CFrame.new(-1658.34, 56.48, 152.14))
+							if t then t.Completed:Wait() end
+                        end
+                    elseif (V2 == true and game:GetService("Workspace").Map:FindFirstChild("Desert") and game:GetService("Workspace").Map.Desert.Burn.Part.Transparency == 0) then
+                        if LocalPlayer.Backpack:FindFirstChild("Torch") or Character:FindFirstChild("Torch") then
+                            EquipWeapon("Torch")
+                            local tss = TweenToLocation(CFrame.new(1121.85, 2.76, 4387.35))
+                            if tss then tss.Completed:Wait() end
+                            V2 = false
+                            V3 = true
+                        else
+                            local tyy = TweenToLocation(CFrame.new(-1679.41, 20.48, 170.64))
+                            if tyy then tyy.Completed:Wait() end
+                        end
+                    elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "SickMan") ~= 0) then
+                        CommFEvent:InvokeServer("ProQuestProgress", "GetCup")
+                        task.wait(1)
+                        EquipWeapon("Cup")
+                        task.wait(1)
+                        CommFEvent:InvokeServer("ProQuestProgress", "FillCup", Character:FindFirstChild("Cup"))
+                        task.wait(0.3)
+                        CommFEvent:InvokeServer("ProQuestProgress", "SickMan")
+                    elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "RichSon") == nil) then
+                        CommFEvent:InvokeServer("ProQuestProgress", "RichSon")
+                    elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "RichSon") == 0) then
+                        if game:GetService("Workspace").Enemies:FindFirstChild("Mob Leader") then
+                            TweenToLocation(CFrame.new(-2893.89, 22.34, 5392.63))
+                            for _, sabere in pairs(game.workspace.Enemies:GetChildren()) do
+                                if sabere.Name == "Mob Leader" then
+                                    if (sabere:FindFirstChild("HumanoidRootPart") and sabere:FindFirstChild("Humanoid") and sabere.Humanoid.Health > 0) then
+                                        local PosSA = sabere.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                        local tween = TweenToLocation(PosSA)
+                                        if tween then tween.Completed:Wait() end
+                                        sabere.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                        sabere.Humanoid.WalkSpeed = 0
+                                        repeat
+                                            task.wait(0.015)
+                                            EquipWeapon(SelectWeapon)
+                                            GetAttack()
+                                            PlayerHUM.CFrame = sabere.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                            BringMob = false
+                                        until _G.AutoSaber == false or sabere.Humanoid.Health <= 0 or not sabere.Parent
+                                        local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                        local AT = PlayerHUM:FindFirstChild("Atacc")
+                                        if BLV then BLV:Destroy() end
+                                        if AT then AT:Destroy() end
+                                        BringMob = false
+                                    end
+                                end
+                            end
+                        end
+                    elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "RichSon") == 1) then
+                        CommFEvent:InvokeServer("ProQuestProgress", "RichSon")
+                        task.wait(1)
+                        EquipWeapon("Relic")
+                        task.wait(1)
+                        TweenToLocation(CFrame.new(-1498.39, 43.15, 15.21))
+                        V3 = false
+                        V4 = true
+                    end
+                elseif (V4 == true) and game:GetService("Workspace").Enemies:FindFirstChild("Saber Expert") then
+                    for _, saber in pairs(game.workspace.Enemies:GetChildren()) do 
+                        if saber.Name == "Saber Expert" then
+                            if saber:FindFirstChild("HumanoidRootPart") and saber:FindFirstChild("Humanoid") and saber.Humanoid.Health > 0 then
+                                local PosSAB = saber.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                local tween = TweenToLocation(PosSAB)
+                                if tween then tween.Completed:Wait() end
+                                saber.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                saber.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(0.015)
+                                    EquipWeapon(SelectWeapon)
+                                    GetAttack()
+                                    PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    BringMob = false
+                                until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                                BringMob = false
+                                if saber.Humanoid.Health <= 0 then
+                                    CommFEvent:InvokeServer("ProQuestProgress", "PlaceRelic")
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
 ----------------------------------------------------------------------------------------------------
 ------------------------------------------UI--------------------------------------------------------
 
@@ -893,5 +1386,136 @@ local WeaponDropdown = MTab:Dropdown({
     },
     Callback = function(selected)
         SelectedWeapon = selected
+    end
+})
+
+local AutoLevelToggle = MTab:Toggle({
+    Title = "Enable Auto Level",
+    Desc = "Auto farm level", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autolevel_toggle",
+    Callback = function(state)
+        _G.AutoLevel = state
+    end
+})
+
+
+local AutoNearestToggle = MTab:Toggle({
+    Title = "Enable Auto Nearest",
+    Desc = "Auto farm Nearest", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autonear_toggle",
+    Callback = function(state)
+        _G.AutoFarmNearest = state
+    end
+})
+
+
+local DistanceNearSlider = MTab:Slider({
+    Title = "Auto Nearest Distance",
+    Desc = "Change the Distance of Auto Nearest Farm", -- optional
+    Value = {
+        Min = 0, 
+        Max = 10000,
+        Default = 5500
+    },
+    Step = 1, 
+    Locked = false, 
+    Flag = "DNSF_slider", 
+    Callback = function(value)
+        Distancesss = value
+    end
+})
+
+local AutoChestToggle = MTab:Toggle({
+    Title = "Enable Auto Chest",
+    Desc = "Auto Tween and collect chests", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autochest_toggle",
+    Callback = function(state)
+        _G.AutoChest = state
+    end
+})
+
+
+local ESPPlayerT = VTab:Toggle({
+    Title = "Enable ESP Player",
+    Desc = "Esp all player", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "espplr_toggle",
+    Callback = function(state)
+        _G.ESPPlayer = state
+    end
+})
+
+local ESPFruitT = VTab:Toggle({
+    Title = "Enable ESP Fruits",
+    Desc = "Esp all Fruits", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "espfru_toggle",
+    Callback = function(state)
+        _G.ESPFruit = state
+        if _G.ESPFruit == false then
+             DeleteESP("Fruit")
+        end
+    end
+})
+
+local ESPChestT = VTab:Toggle({
+    Title = "Enable ESP Chests",
+    Desc = "Esp all Chests", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "espches_toggle",
+    Callback = function(state)
+        _G.ESPChest = state
+        if _G.ESPChest == false then
+             DeleteESP("Chest")
+        end
+    end
+})
+
+
+local AutoSaberToggle = ATab:Toggle({
+    Title = "Auto Saber",
+    Desc = "Auto get saber", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autosaber_toggle",
+    Callback = function(state)
+        _G.AutoSaber = state
+    end
+})
+
+
+local BringMobToggle = STab:Toggle({
+    Title = "Enable Bring Mob",
+    Desc = "Bring mob", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "Bringmob_toggle",
+    Callback = function(state)
+        _G.BringMob = state
     end
 })
