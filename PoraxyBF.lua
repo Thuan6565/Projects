@@ -1255,7 +1255,19 @@ task.spawn(function()
         if _G.AutoSaber == true then
             pcall(function()
                 local Jungle = workspace.Map:FindFirstChild("Jungle")
-                if (V2 == true) or (V3 == true) or (Jungle and Jungle.Final.Part.Transparency == 0) then
+                local finalPart = Jungle and Jungle:FindFirstChild("Final") and Jungle.Final:FindFirstChild("Part")
+
+                if (finalPart and finalPart.CanCollide == false) or workspace.Enemies:FindFirstChild("Saber Expert") then
+                    V1 = false; V2 = false; V3 = false; V4 = true
+                elseif not V3 and not V4 then
+                    if Jungle and Jungle.QuestPlates.Door.Transparency == 0 then
+                        V1 = true; V2 = false
+                    else
+                        V1 = false; V2 = true
+                    end
+                end
+
+                if not V4 then
                     if (V1 == true and game:GetService("Workspace").Map.Jungle.QuestPlates.Door.Transparency == 0) then 
                         if (Vector3.new(-1658.34, 56.48, 152.14) - PlayerHUM.Position).Magnitude < 5000 then
                             local P1 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate1.Button.CFrame
@@ -1281,18 +1293,22 @@ task.spawn(function()
                             V2 = true
                             V1 = false
                         else
+                            V2 = true
+                            V1 = false
                             local t = TweenToLocation(CFrame.new(-1658.34, 56.48, 152.14))
 							if t then t.Completed:Wait() end
                         end
-                    elseif (V2 == true and game:GetService("Workspace").Map:FindFirstChild("Desert") and game:GetService("Workspace").Map.Desert.Burn.Part.Transparency == 0) then
-                        if LocalPlayer.Backpack:FindFirstChild("Torch") or Character:FindFirstChild("Torch") then
-                            EquipWeapon("Torch")
-                            local tss = TweenToLocation(CFrame.new(1121.85, 2.76, 4387.35))
-                            if tss then tss.Completed:Wait() end
+                    elseif V2 == true then
+                        local Desert = workspace.Map:FindFirstChild("Desert")
+                        if Desert and Desert.Burn.Part.Transparency == 1 then
                             V2 = false
                             V3 = true
+                        elseif LocalPlayer.Backpack:FindFirstChild("Torch") or Character:FindFirstChild("Torch") then
+                            EquipWeapon("Torch")
+                            local tss = TweenToLocation(CFrame.new(1121.81, 0.07, 4389.57))
+                            if tss then tss.Completed:Wait() end
                         else
-                            local tyy = TweenToLocation(CFrame.new(-1679.41, 20.48, 170.64))
+                            local tyy = TweenToLocation(CFrame.new(-1679.32, 20.48, 170.47))
                             if tyy then tyy.Completed:Wait() end
                         end
                     elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "SickMan") ~= 0) then
@@ -1331,42 +1347,50 @@ task.spawn(function()
                                     end
                                 end
                             end
+                        else
+                            local tm = TweenToLocation(CFrame.new(-2871.14, 47.43, 5422.98))
+                            if tm then tm.Completed:Wait() end
                         end
                     elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "RichSon") == 1) then
                         CommFEvent:InvokeServer("ProQuestProgress", "RichSon")
                         task.wait(1)
                         EquipWeapon("Relic")
                         task.wait(1)
-                        TweenToLocation(CFrame.new(-1498.39, 43.15, 15.21))
+                        local tr = TweenToLocation(CFrame.new(-1498.39, 43.15, 15.21))
+                        if tr then tr.Completed:Wait() end
+                        CommFEvent:InvokeServer("ProQuestProgress", "PlaceRelic")
                         V3 = false
                         V4 = true
                     end
-                elseif (V4 == true) and game:GetService("Workspace").Enemies:FindFirstChild("Saber Expert") then
-                    for _, saber in pairs(game.workspace.Enemies:GetChildren()) do 
-                        if saber.Name == "Saber Expert" then
-                            if saber:FindFirstChild("HumanoidRootPart") and saber:FindFirstChild("Humanoid") and saber.Humanoid.Health > 0 then
-                                local PosSAB = saber.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
-                                local tween = TweenToLocation(PosSAB)
-                                if tween then tween.Completed:Wait() end
-                                saber.HumanoidRootPart.Size = Vector3.new(50,50,50)
-                                saber.Humanoid.WalkSpeed = 0
-                                repeat
-                                    task.wait(0.015)
-                                    EquipWeapon(SelectWeapon)
-                                    GetAttack()
-                                    PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                elseif V4 == true then
+                    local saberBoss = game:GetService("Workspace").Enemies:FindFirstChild("Saber Expert")
+                    if saberBoss then
+                        for _, saber in pairs(game.workspace.Enemies:GetChildren()) do 
+                            if saber.Name == "Saber Expert" then
+                                if saber:FindFirstChild("HumanoidRootPart") and saber:FindFirstChild("Humanoid") and saber.Humanoid.Health > 0 then
+                                    local PosSAB = saber.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                    local tween = TweenToLocation(PosSAB)
+                                    if tween then tween.Completed:Wait() end
+                                    saber.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                    saber.Humanoid.WalkSpeed = 0
+                                    repeat
+                                        task.wait(0.015)
+                                        EquipWeapon(SelectWeapon)
+                                        GetAttack()
+                                        PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                        BringMob = false
+                                    until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent
+                                    local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                    local AT = PlayerHUM:FindFirstChild("Atacc")
+                                    if BLV then BLV:Destroy() end
+                                    if AT then AT:Destroy() end
                                     BringMob = false
-                                until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent
-                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
-                                local AT = PlayerHUM:FindFirstChild("Atacc")
-                                if BLV then BLV:Destroy() end
-                                if AT then AT:Destroy() end
-                                BringMob = false
-                                if saber.Humanoid.Health <= 0 then
-                                    CommFEvent:InvokeServer("ProQuestProgress", "PlaceRelic")
                                 end
                             end
                         end
+                    else
+                        local tw = TweenToLocation(CFrame.new(-1462.51, 41.84, 45.78))
+                        if tw then tw.Completed:Wait() end
                     end
                 end
             end)
