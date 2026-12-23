@@ -1223,11 +1223,13 @@ task.spawn(function()
 end)
 
 
+local WasFarming = false
 _G.AutoLevel = false
 print("Test 6")
 task.spawn(function()
     while task.wait(0.1) do
         if _G.AutoLevel == true then
+            WasFarming = true
             pcall(function()
                 local Ms, NameQuest, QuestLv, NameMon, CFrameQ, CFrameMon = CheckLevel()
                 local QuestWin = LocalPlayer.PlayerGui.HUDRoot.Root.HUD.CoreSafeArea:FindFirstChild("QuestWindow")
@@ -1288,10 +1290,20 @@ task.spawn(function()
                     end
                 end
             end)
+        elseif WasFarming == true then
+            WasFarming = false
+            BringMob = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.PlatformStand = false end
         end
     end
 end)
-print("Test 7")
 
 _G.AutoFarmNearest = false
 local Dissss = Distancesss
