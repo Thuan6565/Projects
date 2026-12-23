@@ -322,6 +322,16 @@ function CheckLevel()
             NameMon = "Mercenary"
             CFrameQ = CFrame.new(-427.16, 73.00, 1835.24)
             CFrameMon = CFrame.new(-967.36, 73.04, 1474.12)
+
+            local Diamond = game.workspace.Enemies:FindFirstChild("Diamond") or game:GetService("ReplicatedStorage"):FindFirstChild("Diamond")
+            if Levels >= 750 and Diamond and Diamond:FindFirstChild("Humanoid") and Diamond.Humanoid.Health > 0 then
+                Ms = "Diamond"
+                NameQuest = "Area1Quest"
+                QuestLv = 3
+                NameMon = "Diamond"
+                CFrameQ = CFrame.new(-427.16, 73.00, 1835.24)
+                CFrameMon = CFrame.new(-1669.27, 198.71, -34.17)
+            end
         elseif ((Levels == 775) or (Levels <= 799) or (SelectMonster == "Swan Pirate")) then
             Ms = "Swan Pirate"
             NameQuest = "Area2Quest"
@@ -336,6 +346,15 @@ function CheckLevel()
             NameMon = "Factory Staff"
             CFrameQ = CFrame.new(636.85, 73.10, 919.07)
             CFrameMon = CFrame.new(519.17, 72.99, -33.05)
+             local Jeremys = game.workspace.Enemies:FindFirstChild("Jeremy") or game:GetService("ReplicatedStorage"):FindFirstChild("Jeremy")
+            if Levels >= 850 and Jeremys and Jeremys:FindFirstChild("Humanoid") and Jeremys.Humanoid.Health > 0 then
+                Ms = "Jeremy"
+                NameQuest = "Area2Quest"
+                QuestLv = 3
+                NameMon = "Jeremy"
+                CFrameQ = CFrame.new(636.85, 73.10, 919.07)
+                CFrameMon = CFrame.new(2292.47, 448.96, 707.24)
+            end
         elseif ((Levels == 875) or (Levels <= 899) or (SelectMonster == "Marine Lieutenan")) then
             Ms = "Marine Lieutenant"
             NameQuest = "MarineQuest3"
@@ -1223,7 +1242,6 @@ task.spawn(function()
                 else
                      local HaveEnemy = false
                     for _, enemy in pairs(game.workspace.Enemies:GetChildren()) do
-                        if not _G.AutoLevel then break end
                         if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
                             if enemy.Name == Ms then
                                 local PosC = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
@@ -1247,7 +1265,6 @@ task.spawn(function()
                                 local AT = PlayerHUM:FindFirstChild("Atacc")
                                 if BLV then BLV:Destroy() end
                                 if AT then AT:Destroy() end
-                                if not _G.AutoLevel then break end
                             end
                         end
                     end
@@ -1271,18 +1288,6 @@ task.spawn(function()
                     end
                 end
             end)
-        else
-            BringMob = false
-            if PlayerHUM then
-                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
-                local AT = PlayerHUM:FindFirstChild("Atacc")
-                if BLV then BLV:Destroy() end
-                if AT then AT:Destroy() end
-            end
-            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-            if hum and hum.PlatformStand then
-                hum.PlatformStand = false
-            end
         end
     end
 end)
@@ -1882,20 +1887,24 @@ end
 
 _G.AutoSBoss = false
 
+local WasBossFarming = false
+
 task.spawn(function()
     while task.wait(0.2) do 
         if _G.AutoSBoss == true then
+            WasBossFarming = true
             local BossMon, NameBoss, NameQuestBoss, QuestLvBoss, RewardBoss, CFrameQBoss, CFrameBoss = CheckBossQuest()
-            if game.workspace.Enemies:FindFirstChild(SelectBoss) then
+            if BossMon and game.workspace.Enemies:FindFirstChild(BossMon) then
                 for _, boss in pairs(game.workspace.Enemies:GetChildren()) do
+                    if not _G.AutoSBoss then break end
                     if boss:FindFirstChild("HumanoidRootPart") and boss:FindFirstChild("Humanoid") and boss.Humanoid.Health > 0 then
-                        if boss.Name == SelectBoss then
+                        if boss.Name == BossMon then
                             local PosB = boss.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
                             local tw = TweenToLocation(PosB)
                             if tw then tw.Completed:Wait() end
                             boss.HumanoidRootPart.Size = Vector3.new(50,50,50)
                             boss.Humanoid.WalkSpeed = 0
-                            if not Character:FindFirstChild("HasBuso") then BusoEnabled() end
+                            if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                             repeat
                                 task.wait(0.015)
                                 EquipWeapon(SelectWeapon)
@@ -1917,7 +1926,8 @@ task.spawn(function()
                     if TW then TW.Completed:Wait() end
                 end
             end
-        else
+        elseif WasBossFarming == true then
+            WasBossFarming = false
             if PlayerHUM then
                 local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                 local AT = PlayerHUM:FindFirstChild("Atacc")
