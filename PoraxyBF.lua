@@ -1463,7 +1463,6 @@ task.spawn(function()
                     if BLV then BLV:Destroy() end
                     if AT then AT:Destroy() end
                     BringMob = false
-                    if not _G.AutoFarmNearest then break end
                 end
             end)
         end
