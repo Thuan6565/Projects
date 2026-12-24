@@ -9,7 +9,7 @@ local Window = WindUI:CreateWindow({
     Author = "by Thuan69392", 
     Folder = "PRBX", 
     
-    Size = UDim2.fromOffset(580, 620),
+    Size = UDim2.fromOffset(730, 580),
     Transparent = true, 
     Theme = "Indigo", 
     Resizable = true,
@@ -48,6 +48,12 @@ local FTab = Window:Tab({
 })
 
 
+local SHTab = Window:Tab({
+    Title = "Shop Tab",
+    Icon = "apple",
+})
+
+
 local STab = Window:Tab({
     Title = "Setting Tab",
     Icon = "settings",
@@ -80,8 +86,10 @@ local SelectedWeapon
 local SelectWeapon
 local SelectChip
 local SelectBoss
+local SelectArt
 
-local CommFEvent = game:GetService("ReplicatedStorage").Remotes.CommF_
+local CommEEvent = ReplicatedStorage.Remotes.CommE
+local CommFEvent = ReplicatedStorage.Remotes.CommF_
 local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
 local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
 
@@ -1034,22 +1042,103 @@ end
 
 
 
+local CFrameNPC
+
+local function GetArts(SelectA)
+    CFrameNPC = nil
+    if Sea1 then
+        if SelectA == "FishmanK" then
+            CFrameNPC = CFrame.new(61714.73, 52.19, 875.27)
+        elseif SelectA == "DarkS" then
+            CFrameNPC = CFrame.new(-994.05, 27.30, 4026.26)
+        elseif SelectA == "Electro" then
+            CFrameNPC = CFrame.new(-4628.87, 13.46, -352.34)
+        end
+    end
+    if Sea2 then
+        if SelectA == "DragonB" then
+            CFrameNPC = CFrame.new(700.59, 186.99, 656.22)
+        elseif SelectA == "DeathS" then
+            CFrameNPC = CFrame.new(6356.30, 296.66, -6764.50)
+        elseif SelectA == "SuperH" then
+            CFrameNPC = CFrame.new(1379.94, 247.46, -5189.83)
+        elseif SelectA == "SharkmanK" then
+            CFrameNPC = CFrame.new(-2602.80, 239.33, -10315.79)
+        elseif SelectA == "Electro" then
+            CFrameNPC = CFrame.new(-4863.11, 35.07, -4768.97)
+        elseif SelectA == "FishmanK" then
+            CFrameNPC = CFrame.new(-4953.30, 35.07, -4668.49)
+        elseif SelectA == "DarkS" then
+            CFrameNPC = CFrame.new(-4754.12, 35.07, -4850.14)
+        end
+    end
+
+    return CFrameNPC
+end
+
+
+
+
+local function firesignal(signal, ...)
+    if type(getconnections) == "function" then
+        for _, connection in ipairs(getconnections(signal)) do
+            if connection.Function then
+                task.spawn(connection.Function, ...)
+            elseif connection.Fire then
+                connection:Fire(...)
+            end
+        end
+    end
+end
+
+
+firesignal(CommEEvent.OnClientEvent, "Notify", "<Color=Yellow>WELCOME TO Poraxy Hub<Color=/>")
+firesignal(CommEEvent.OnClientEvent, "Notify", "<Color=Yellow>By Thuan69392<Color=/>")
+firesignal(CommEEvent.OnClientEvent, "Notify", "<Color=Blue>Poraxy is Loading...<Color=/>")
+firesignal(CommEEvent.OnClientEvent, "Notify", "<Color=Green>Load successfuly!<Color=/>")
+
+local function Noclip()
+    for _, parts in pairs(Character:GetChildren()) do
+        if parts:IsA("BasePart") then
+            parts.CanCollide = false
+        end
+    end
+end
+
+local function UnNoclip()
+    for _, parts in pairs(Character:GetChildren()) do
+        if parts:IsA("BasePart") then
+            parts.CanCollide = true
+        end
+    end
+end
+
+RunService.Stepped:Connect(function()
+    if (_G.StartTween or _G.AutoRengoku) and LocalPlayer.Character then
+        for _, v in pairs(LocalPlayer.Character:GetDescendants()) do
+            if v:IsA("BasePart") then v.CanCollide = false end
+        end
+    end
+end)
+
+
 print("Test 3")
 _G.StartTween = false
 _G.StopTween = false
-local TweenSpeed = 230
+local TweenSpeed = 185
 local CurrentTween = nil
 
 local function TweenToLocation(pos)
+    _G.StopTween = false
     local PlayerHUMS = PlayerHUM
     local Speed = TweenSpeed
 
-    if Speed > 230 then
-        Speed = 230
+    if Speed > 185 then
+        Speed = 185
     end
 
 
-    local TweenInfos = TweenInfo.new((PlayerHUMS.Position - pos.Position).Magnitude / Speed, Enum.EasingStyle.Linear)
+    local TweenInfos = TweenInfo.new(math.max((PlayerHUMS.Position - pos.Position).Magnitude / Speed, 0.015), Enum.EasingStyle.Linear)
 
     local Tween = TweenService:Create(PlayerHUMS, TweenInfos, {CFrame = pos})
 
@@ -1066,18 +1155,27 @@ local function TweenToLocation(pos)
             lbv.VectorVelocity = Vector3.new(0,0,0)
             lbv.MaxForce = math.huge
             lbv.Name = "LBodyVel"
+
+            local hum = PlayerHUMS.Parent:FindFirstChildOfClass("Humanoid")
+            if hum then hum.PlatformStand = true end
         end
         if CurrentTween then CurrentTween:Cancel() end
         CurrentTween = Tween
+        Noclip()
         Tween:Play()
     end
 
-   if _G.StopTween == true or Tween.PlaybackState == Enum.PlaybackState.Completed then
-        if CurrentTween then CurrentTween:Cancel() end
-        if LBV then LBV:Destroy() end
-        if ATT then ATT:Destroy() end
-        _G.StartTween = false
-    end
+    Tween.Completed:Connect(function()
+        if CurrentTween == Tween then
+            _G.StartTween = false
+        end
+        if _G.StopTween == true then
+            local LBV = PlayerHUMS:FindFirstChild("LBodyVel")
+            local ATT = PlayerHUMS:FindFirstChild("Atacc")
+            if LBV then LBV:Destroy() end
+            if ATT then ATT:Destroy() end
+        end
+    end)
 
     return Tween
 end
@@ -1233,17 +1331,22 @@ task.spawn(function()
             pcall(function()
                 local Ms, NameQuest, QuestLv, NameMon, CFrameQ, CFrameMon = CheckLevel()
                 local QuestWin = LocalPlayer.PlayerGui.HUDRoot.Root.HUD.CoreSafeArea:FindFirstChild("QuestWindow")
-                if not QuestWin or (not string.find(QuestWin.Title_1.Text, NameMon)) then
-                    CommFEvent:InvokeServer("AbandonQuest")
+                if not QuestWin or not QuestWin.Visible or (not string.find(string.lower(QuestWin.Title_1.Text), string.lower(NameMon))) then
+                    if QuestWin and QuestWin.Visible then
+                        CommFEvent:InvokeServer("AbandonQuest")
+                        task.wait(0.3)
+                    end
                     if (CFrameQ.Position - PlayerHUM.Position).Magnitude >= 5 then
                         local t = TweenToLocation(CFrameQ)
                         if t then t.Completed:Wait() end
                     else
                         CommFEvent:InvokeServer("StartQuest", NameQuest, QuestLv)
+                        task.wait(0.8)
                     end
                 else
-                     local HaveEnemy = false
+                    local HaveEnemy = false
                     for _, enemy in pairs(game.workspace.Enemies:GetChildren()) do
+                        if not _G.AutoLevel then break end
                         if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
                             if enemy.Name == Ms then
                                 local PosC = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
@@ -1259,6 +1362,10 @@ task.spawn(function()
                                     GetAttack()
                                     BusoEnabled()
                                     BringMob = true
+                                    local targetPos = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
                                     FarmPos = enemy.HumanoidRootPart.CFrame
                                     MonName = enemy.Name
                                 until _G.AutoLevel == false or not enemy.Parent or enemy.Humanoid.Health <= 0 or not QuestWin.Parent
@@ -1267,6 +1374,7 @@ task.spawn(function()
                                 local AT = PlayerHUM:FindFirstChild("Atacc")
                                 if BLV then BLV:Destroy() end
                                 if AT then AT:Destroy() end
+                                if not _G.AutoLevel then break end
                             end
                         end
                     end
@@ -1291,6 +1399,8 @@ task.spawn(function()
                 end
             end)
         elseif WasFarming == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
             WasFarming = false
             BringMob = false
             if PlayerHUM then
@@ -1341,6 +1451,10 @@ task.spawn(function()
                         GetAttack()
                         BusoEnabled()
                         BringMob = true
+                        local targetPos = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                        if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                            TweenToLocation(targetPos)
+                        end
                         FarmPos = nearestEnemy.HumanoidRootPart.CFrame
                         MonName = nearestEnemy.Name
                     until _G.AutoFarmNearest == false or not nearestEnemy.Parent or nearestEnemy.Humanoid.Health <= 0 or (PlayerHUM.Position - nearestEnemy.HumanoidRootPart.Position).Magnitude > (Dissss or 5500)
@@ -1349,6 +1463,7 @@ task.spawn(function()
                     if BLV then BLV:Destroy() end
                     if AT then AT:Destroy() end
                     BringMob = false
+                    if not _G.AutoFarmNearest then break end
                 end
             end)
         end
@@ -1954,6 +2069,110 @@ task.spawn(function()
     end
 end)
 
+local function Notification(title, content, duration, icon)
+    WindUI:Notify({
+        Title = title,
+        Content = content,
+        Icon = icon, 
+        Duration = duration, 
+    })
+end
+
+_G.AutoRengoku = false
+local IsRengokuOn = false
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoRengoku == true then
+            IsRengokuOn = true
+            pcall(function()
+                if (LocalPlayer.Backpack:FindFirstChild("Hidden Key")) or (Character:FindFirstChild("Hidden Key")) then
+                    EquipWeapon("Hidden Key")
+                    local tu = TweenToLocation(CFrame.new(6572.02, 297.72, -6965.64))
+                    if tu then tu.Completed:Wait() end
+                elseif game.Workspace.Enemies:FindFirstChild("Awakened Ice Admiral") then
+                    for _, aia in pairs(game.workspace.Enemies:GetChildren()) do
+                        if aia:FindFirstChild("HumanoidRootPart") and aia:FindFirstChild("Humanoid") and aia.Humanoid.Health > 0 then
+                            if aia.Name == "Awakened Ice Admiral" then
+                                local PosK = aia.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                local g = TweenToLocation(PosK)
+                                if g then g.Completed:Wait() end
+                                aia.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                aia.Humanoid.WalkSpeed = 0
+                                if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
+                                repeat
+                                    task.wait(0.015)
+                                    EquipWeapon(SelectWeapon)
+                                    GetAttack()
+                                    local targetPos2 = aia.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    if (PlayerHUM.Position - targetPos2.Position).Magnitude > 10 then
+                                       TweenToLocation(targetPos2)
+                                    end
+                                until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not aia.Parent or aia.Humanoid.Health <= 0 or _G.AutoRengoku == false
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                                if not _G.AutoRengoku then break end
+                            end
+                        end
+                    end
+                elseif ReplicatedStorage:FindFirstChild("Awakened Ice Admiral") then
+                    local vvav = TweenToLocation(CFrame.new(5997.53, 292.04, -6608.78))
+                    if vvav then vvav.Completed:Wait() end
+                elseif (game:GetService("Workspace").Enemies:FindFirstChild("Snow Lurker") or game:GetService("Workspace").Enemies:FindFirstChild("Arctic Warrior")) then
+                    for _, ene in pairs(game.workspace.Enemies:GetChildren()) do
+                        if (ene.Name == "Snow Lurker" or ene.Name == "Arctic Warrior") and ene:FindFirstChild("HumanoidRootPart") and ene:FindFirstChild("Humanoid") and ene.Humanoid.Health > 0 then
+                            local PosSD = ene.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                            local gs = TweenToLocation(PosSD)
+                            if gs then gs.Completed:Wait() end
+                            ene.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                            ene.Humanoid.WalkSpeed = 0
+                            if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
+                            repeat
+                                task.wait(0.015)
+                                BringMob = true
+                                EquipWeapon(SelectWeapon)
+                                GetAttack()
+                                local targetPos = ene.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                    TweenToLocation(targetPos)
+                                end
+                                FarmPos = ene.HumanoidRootPart.CFrame
+                                MonName = ene.Name
+                            until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not ene.Parent or ene.Humanoid.Health <= 0 or _G.AutoRengoku == false or game.Workspace.Enemies:FindFirstChild("Awakened Ice Admiral")
+                            local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                            local AT = PlayerHUM:FindFirstChild("Atacc")
+                            if BLV then BLV:Destroy() end
+                            if AT then AT:Destroy() end
+                            BringMob = false
+                            if not _G.AutoRengoku then break end
+                        end
+                    end
+                else
+                    BringMob = false
+                    local vvv = TweenToLocation(CFrame.new(5997.53, 292.04, -6608.78))
+                    if vvv then vvv.Completed:Wait() end
+                end
+            end)
+        elseif IsRengokuOn == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsRengokuOn = false
+            BringMob = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
+
 ----------------------------------------------------------------------------------------------------
 ------------------------------------------UI--------------------------------------------------------
 
@@ -2134,7 +2353,7 @@ local ESPISLANDT = VTab:Toggle({
 
 local AutoSea2Toggle = ATab:Toggle({
     Title = "Auto Travel Sea 2",
-    Desc = "Auto travel to sea 2", 
+    Desc = "Auto Get Quest to Sea 2", 
     Icon = "power", 
     Value = false, 
     Type = "Toggle",
@@ -2144,20 +2363,6 @@ local AutoSea2Toggle = ATab:Toggle({
         _G.AutoSea2 = state
     end
 })
-
-local AutoSaberToggle = ATab:Toggle({
-    Title = "Auto Saber",
-    Desc = "Auto get saber", 
-    Icon = "power", 
-    Value = false, 
-    Type = "Toggle",
-    Locked = false, 
-    Flag = "autosaber_toggle",
-    Callback = function(state)
-        _G.AutoSaber = state
-    end
-})
-
 
 local BoxedSection = FTab:Section({
     Title = "Raid",
@@ -2207,6 +2412,173 @@ local StartRaidToggle = FTab:Toggle({
     end
 })
 
+
+SHTab:Paragraph({
+    Title = "Note...",
+    Image = "info",
+    ImageSize = 24,
+    Color = Color3.fromRGB(100, 200, 255),
+    Desc = "If you notice that some buttons are locked (unusable), this is neither a bug nor the result of the script being patched; rather, it is because you are not currently in the appropriate sea region where that specific martial arts technique can be purchased."
+})
+
+
+local ArtSection = SHTab:Section({
+    Title = "Arts",
+    Box = true,
+    BoxBorder = true
+})
+
+local BuySharkManKarateB = ArtSection:Button({
+    Title = "Buy Sharkman Karate",
+    Callback = function()
+        if Sea1 then
+            Notification("Error", "You need go to Sea 2 to learn this art", 8,"triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuySharkmanKarate")
+            CommFEvent:InvokeServer("BuySharkmanKarate", true)
+        end
+    end
+})
+
+local BuyBlackLegB = ArtSection:Button({
+    Title = "Buy Dark Step",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyBlackLeg")
+    end
+})
+
+local BuyElectroB = ArtSection:Button({
+    Title = "Buy Electro",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyElectro")
+    end
+})
+
+local BuyFishmanKarateB = ArtSection:Button({
+    Title = "Buy Fishman Karate",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyFishmanKarate")
+    end
+})
+
+local DragonBreathB = ArtSection:Button({
+    Title = "Buy Dragon Breath",
+    Callback = function()
+        if Sea1 then
+            Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BlackbeardReward", "DragonClaw", "1")
+            CommFEvent:InvokeServer("BlackbeardReward", "DragonClaw", "2")
+        end
+    end
+})
+
+
+local BuySuperhumanB = ArtSection:Button({
+    Title = "Buy Super human",
+    Callback = function()
+        if Sea1 then
+            Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuySuperhuman")
+        end
+    end
+})
+
+local BuyDeathStepB = ArtSection:Button({
+    Title = "Buy Death Step",
+    Callback = function()
+        if Sea1 then
+            Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuyDeathStep")
+        end
+    end
+})
+
+local BuyElectricClawB = ArtSection:Button({
+    Title = "Buy Electric Claw",
+    Callback = function()
+        if Sea1 or Sea2 then
+            Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuyElectricClaw")
+        end
+    end
+})
+
+local BuyDragonTalonB = ArtSection:Button({
+    Title = "Buy Dragon Talon",
+    Callback = function()
+        if Sea1 or Sea2 then
+            Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuyDragonTalon")
+        end
+    end
+})
+
+local BuyGodhumanB = ArtSection:Button({
+    Title = "Buy Godhuman",
+    Callback = function()
+        if Sea1 or Sea2 then
+            Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuyGodhuman")
+        end
+    end
+})
+
+local BuySanguineArtB = ArtSection:Button({
+    Title = "Buy Sanguine Art",
+    Callback = function()
+        if Sea1 or Sea2 then
+            Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
+        else
+            CommFEvent:InvokeServer("BuySanguineArt")
+        end
+    end
+})
+
+
+
+local ItemsSection = SHTab:Section({
+    Title = "Items",
+    Box = true,
+    BoxBorder = true
+})
+
+local AutoSaberToggle = ItemsSection:Toggle({
+    Title = "Auto Saber",
+    Desc = "Auto get saber", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autosaber_toggle",
+    Callback = function(state)
+        _G.AutoSaber = state
+    end
+})
+
+local AutoRengokuToggle = ItemsSection:Toggle({
+    Title = "Auto Rengoku",
+    Desc = "Auto get Rengoku", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autorengoku_toggle",
+    Callback = function(state)
+        _G.AutoRengoku = state
+    end
+})
+
+
+
+
+
+
 local GetFruitTWT = FTab:Toggle({
     Title = "Auto Collect Fruit",
     Desc = "", 
@@ -2220,6 +2592,7 @@ local GetFruitTWT = FTab:Toggle({
     end
 })
 
+
 local BringMobToggle = STab:Toggle({
     Title = "Enable Bring Mob",
     Desc = "Bring mob", 
@@ -2232,3 +2605,48 @@ local BringMobToggle = STab:Toggle({
         _G.BringMob = state
     end
 })
+
+
+
+
+
+---------------------------------------------------------------------------
+---------------------------UI CONFIG---------------------------------------
+
+if Sea1 then
+    BuyElectroB:Unlock()
+    BuyBlackLegB:Unlock()
+    BuyFishmanKarateB:Unlock()
+    BuySharkManKarateB:Lock()
+    DragonBreathB:Lock()
+    BuySuperhumanB:Lock()
+    BuyDeathStepB:Lock()
+    BuyElectricClawB:Lock()
+    BuyDragonTalonB:Lock()
+    BuyGodhumanB:Lock()
+    BuySanguineArtB:Lock()
+elseif Sea2 then
+    BuyElectroB:Unlock()
+    BuyBlackLegB:Unlock()
+    BuyFishmanKarateB:Unlock()
+    BuySharkManKarateB:Unlock()
+    DragonBreathB:Unlock()
+    BuySuperhumanB:Unlock()
+    BuyDeathStepB:Unlock()
+    BuyElectricClawB:Lock()
+    BuyDragonTalonB:Lock()
+    BuyGodhumanB:Lock()
+    BuySanguineArtB:Lock()
+elseif Sea3 then
+    BuyElectroB:Unlock()
+    BuyBlackLegB:Unlock()
+    BuyFishmanKarateB:Unlock()
+    BuySharkManKarateB:Unlock()
+    DragonBreathB:Unlock()
+    BuySuperhumanB:Unlock()
+    BuyDeathStepB:Unlock()
+    BuyElectricClawB:Unlock()
+    BuyDragonTalonB:Unlock()
+    BuyGodhumanB:Unlock()
+    BuySanguineArtB:Unlock()
+end
