@@ -50,7 +50,14 @@ local FTab = Window:Tab({
 
 local SHTab = Window:Tab({
     Title = "Shop Tab",
-    Icon = "apple",
+    Icon = "store",
+})
+
+
+
+local ETab = Window:Tab({
+    Title = "Events Tab",
+    Icon = "calendar-fold",
 })
 
 
@@ -78,6 +85,7 @@ LocalPlayer.CharacterAdded:Connect(function(newCharacter)
     Humanoid = newCharacter:WaitForChild("Humanoid")
 end)
 
+local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -88,10 +96,19 @@ local SelectChip
 local SelectBoss
 local SelectArt
 
+local Flags = require(ReplicatedStorage.Modules.Flags)
+local Global = require(ReplicatedStorage.Global)
 local CommEEvent = ReplicatedStorage.Remotes.CommE
 local CommFEvent = ReplicatedStorage.Remotes.CommF_
 local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
 local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
+local RealSendHits = nil
+for _, v in ipairs(getgc(true)) do
+    if type(v) == "table" and rawget(v, "SendHitsToServer") and type(v.SendHitsToServer) == "function" then
+        RealSendHits = v.SendHitsToServer
+        break
+    end
+end
 
 local CollectionService = game:GetService("CollectionService")
 
@@ -1200,14 +1217,14 @@ local function GetNearEnemy(list, folder)
 
     for _, enemy in ipairs(folder) do
         if (not enemy:GetAttribute("IsBoat")) and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
-            local Head = enemy:FindFirstChild("Head")
+            local Head = enemy:FindFirstChild("Head") or enemy:FindFirstChild("UpperTorso")
             if Head and (Characters - Head.Position).Magnitude < 50 then
                 if enemy ~= Character then
-                    table.insert(list, {
-                        enemy,
-                        Head
-                    })
-                    Nil = Head
+                    if not Nil then
+                        Nil = Head
+                    else
+                        table.insert(list, { enemy, Head })
+                    end
                 end
             end
         end
@@ -1218,11 +1235,7 @@ local function GetNearEnemy(list, folder)
             local Headp = playerss.Character:FindFirstChild("Head")
             if Headp and (Characters - Headp.Position).Magnitude < 50 then
                 if playerss.Character ~= LocalPlayer.Character then
-                    table.insert(list, {
-                        playerss.Character,
-                        Headp
-                    })
-                    Nil = Headp
+                    if not Nil then Nil = Headp else table.insert(list, { playerss.Character, Headp }) end
                 end
             end
         end
@@ -1232,7 +1245,7 @@ end
 print("Test 5")
 
 local function GetEquipedTool()
-    local Char = Character
+    local Char = LocalPlayer.Character
 
     if not Char then return nil end
 
@@ -1262,15 +1275,17 @@ local function GetAttack()
 
     if not etool then return end
 
-    pcall(function()
-        if (# List > 0) then
-            RegisterAttack:FireServer(9e-9)
-            RegisterHit:FireServer(enemy, List)
+    local ok, err = pcall(function() 
+        RegisterAttack:FireServer(9e-9)
+        if RealSendHits then
+            RealSendHits(enemy, List)
         else
-            task.wait(9e-9)
+            RegisterHit:FireServer(enemy, List)
         end
     end)
+    if not ok then warn("Loi GetAttack:", err) end
 end
+
 
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
@@ -1288,6 +1303,53 @@ local function GetMyBoat()
     return nil
 end
 
+local GiftFolder = workspace:FindFirstChild("ChristmasGiftBoxes")
+
+local function GetNearGiftBox()
+    local nearestPart = nil
+    local minDist = math.huge
+    local rootChar = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if not GiftFolder or not rootChar then return nil end
+
+    for _, box in ipairs(GiftFolder:GetChildren()) do
+        if box:IsA("Model") then
+            local targetPart = box:FindFirstChild("RootPart", true)
+            if not (targetPart and targetPart:IsA("BasePart") and targetPart:HasTag("M1HitRegistry")) then
+                targetPart = nil
+                for _, desc in ipairs(box:GetDescendants()) do
+                    if desc:IsA("BasePart") and desc:HasTag("M1HitRegistry") then
+                        targetPart = desc
+                        break
+                    end
+                end
+            end
+
+            if targetPart then
+                local dist = (targetPart.Position - rootChar.Position).Magnitude
+                if dist < minDist then
+                    minDist = dist
+                    nearestPart = targetPart
+                end
+            end
+        end
+    end
+
+    return nearestPart
+end
+
+local function AttackGift()
+    local nearPart = GetNearGiftBox()
+    local et = GetEquipedTool()
+    if not nearPart or not et then return end
+
+    local rootChar = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    if rootChar and (nearPart.Position - rootChar.Position).Magnitude <= 50 then
+        pcall(function()
+            RegisterAttack:FireServer(0)
+            RegisterHit:FireServer(nearPart)
+        end)
+    end
+end
 
 
 task.spawn(function()
@@ -2172,6 +2234,59 @@ task.spawn(function()
     end
 end)
 
+local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
+_G.AutoCollectGiftB = false
+local IsACGBon = false
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoCollectGiftB == true then
+            IsACGBon = true
+            pcall(function()
+                local nearPart = GetNearGiftBox()
+                if nearPart then
+                    local standPos = (nearPart.CFrame * CFrame.new(0, 1, 4)).Position
+                    local targetCFrame = CFrame.lookAt(standPos, nearPart.Position)
+                    local tw = TweenToLocation(targetCFrame)
+                    if tw then tw.Completed:Wait() end
+
+                    repeat
+                        task.wait(0.2)
+                        EquipWeapon(SelectWeapon)
+                        BusoEnabled()
+
+                        local rootChar = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                        if rootChar then
+                            local newStand = (nearPart.CFrame * CFrame.new(0, 1, 4)).Position
+                            if (rootChar.Position - newStand).Magnitude > 6 and not _G.StartTween then
+                                TweenToLocation(CFrame.lookAt(newStand, nearPart.Position))
+                            end
+                        end
+
+                        local tool = GetEquipedTool()
+                        if tool then
+                            CombatController:Attack(tool)
+                        end
+                    until not nearPart.Parent or not nearPart:IsDescendantOf(workspace) or not _G.AutoCollectGiftB
+                end
+            end)
+        elseif IsACGBon == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsACGBon = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
 ----------------------------------------------------------------------------------------------------
 ------------------------------------------UI--------------------------------------------------------
 
@@ -2575,9 +2690,6 @@ local AutoRengokuToggle = ItemsSection:Toggle({
 
 
 
-
-
-
 local GetFruitTWT = FTab:Toggle({
     Title = "Auto Collect Fruit",
     Desc = "", 
@@ -2590,6 +2702,25 @@ local GetFruitTWT = FTab:Toggle({
         _G.GetTFruit = state
     end
 })
+
+
+
+
+local AutoCollectGiftT = ETab:Toggle({
+    Title = "Auto Collect Gift Box (2026 Chrismast)",
+    Desc = "", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autocollectgb_toggle",
+    Callback = function(state)
+        _G.AutoCollectGiftB = state
+    end
+})
+
+
+
 
 
 local BringMobToggle = STab:Toggle({
