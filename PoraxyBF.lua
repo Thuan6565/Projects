@@ -110,7 +110,12 @@ for _, v in ipairs(getgc(true)) do
     end
 end
 
+
+local UserInputService = game:GetService("UserInputService")
+local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
 local CollectionService = game:GetService("CollectionService")
+
+local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
@@ -1265,6 +1270,8 @@ local function BusoEnabled()
     end
 end
 
+--[[
+
 local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -1284,6 +1291,31 @@ local function GetAttack()
         end
     end)
     if not ok then warn("Loi GetAttack:", err) end
+end
+]]
+
+local function GetAttack()
+    local List = {}
+    local EFolder = game.workspace.Enemies:GetChildren()
+    local enemy = GetNearEnemy(List, EFolder)
+    local etool = GetEquipedTool()
+
+    if not enemy or not etool then return end
+
+    pcall(function()
+        if IsMobile then
+            CombatController:Attack(etool)
+        else
+            RegisterAttack:FireServer(9e-9)
+            if RealSendHits then
+                RealSendHits(enemy, List)
+            elseif Flags.COMBAT_REMOTE_THREAD and Global.SendHitsToServer then
+                Global.SendHitsToServer(enemy, List)
+            else
+                RegisterHit:FireServer(enemy, List)
+            end
+        end
+    end)
 end
 
 
@@ -2234,7 +2266,6 @@ task.spawn(function()
     end
 end)
 
-local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
 _G.AutoCollectGiftB = false
 local IsACGBon = false
 
