@@ -117,6 +117,26 @@ local CollectionService = game:GetService("CollectionService")
 
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
+local GameSessionKey = nil
+local function FindSessionKey()
+    if GameSessionKey then return GameSessionKey end
+    local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
+    for _, fn in ipairs(getgc(false)) do
+        if type(fn) == "function" and islclosure(fn) and not isexecutorclosure(fn) then
+            local ok, upvalues = pcall(debug.getupvalues, fn)
+            if ok and upvalues then
+                for _, val in pairs(upvalues) do
+                    if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
+                        GameSessionKey = val
+                        return val
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
@@ -1294,28 +1314,6 @@ local function GetAttack()
 end
 ]]
 
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Net = require(ReplicatedStorage.Modules.Net)
-local RegisterAttack = Net:RemoteEvent("RegisterAttack", true)
-local RegisterHit = Net:RemoteEvent("RegisterHit", true)
-
--- Tự tạo luồng đăng ký mã phiên v130 y hệt CombatUtil (chạy được trên mọi Executor Mobile & PC)
-local MobileFastAttackThread = coroutine.create(function()
-    local uidPart = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
-    local sessionKey = uidPart .. tostring(coroutine.running()):sub(11, 15)
-    
-    -- Bước 1: Đăng ký mã phiên với Server
-    RegisterHit:FireServer(sessionKey)
-    
-    -- Bước 2: Nhận mục tiêu và bắn Fast Attack kèm mã phiên
-    while true do
-        local mainPart, targetList = coroutine.yield()
-        RegisterHit:FireServer(mainPart, targetList, nil, sessionKey)
-    end
-end)
-coroutine.resume(MobileFastAttackThread)
-
--- Hàm GetAttack (Fast Attack siêu nhanh trên cả điện thoại lẫn PC)
 local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -1324,11 +1322,17 @@ local function GetAttack()
 
     if not enemy or not etool then return end
 
+    local key = FindSessionKey()
     pcall(function()
         RegisterAttack:FireServer(9e-9)
-        coroutine.resume(MobileFastAttackThread, enemy, List)
+        if key then
+            RegisterHit:FireServer(enemy, List, nil, key)
+        else
+            RegisterHit:FireServer(enemy, List)
+        end
     end)
 end
+
 
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
