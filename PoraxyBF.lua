@@ -110,36 +110,35 @@ local CollectionService = game:GetService("CollectionService")
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local RealSendHits = nil
 local GameSessionKey = nil
+local GameSessionKey = nil
 local LastScanTime = 0
-local LastAttackTime = 0
 
 local function InitAttackData()
     if IsMobile then
         if GameSessionKey or (os.clock() - LastScanTime < 2) then return end
         LastScanTime = os.clock()
+
         local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
         if getgc and debug and debug.getupvalues then
             for _, fn in ipairs(getgc(false)) do
                 if type(fn) == "function" and (not islclosure or islclosure(fn)) and (not isexecutorclosure or not isexecutorclosure(fn)) then
                     local ok, upvalues = pcall(debug.getupvalues, fn)
                     if ok and upvalues then
-                        local hasHitEvent = false
-                        local foundKey = nil
                         for _, val in pairs(upvalues) do
-                            if type(val) == "table" and rawget(val, "RegisterHitEvent") then
-                                hasHitEvent = true
-                            elseif type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 5 and #val <= 12 then
-                                foundKey = val
+                            if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 5 and #val <= 12 then
+                                GameSessionKey = val
+                                return
                             end
-                        end
-                        -- Bắt buộc thỏa mãn CẢ 2: thuộc hàm chứa RegisterHitEvent VÀ khớp 3 số UserId
-                        if hasHitEvent and foundKey then
-                            GameSessionKey = foundKey
-                            return
                         end
                     end
                 end
             end
+        end
+
+        -- Nếu chưa thấy GameSessionKey: đánh thức CombatUtil 1 nhịp duy nhất để game sinh ra v130
+        local tool = GetEquipedTool()
+        if tool then
+            pcall(function() CombatController:Attack(tool) end)
         end
     else
         if not RealSendHits then
@@ -152,6 +151,7 @@ local function InitAttackData()
         end
     end
 end
+
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
