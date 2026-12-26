@@ -103,11 +103,17 @@ local CommFEvent = ReplicatedStorage.Remotes.CommF_
 local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
 local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
 local RealSendHits = nil
-for _, v in ipairs(getgc(true)) do
-    if type(v) == "table" and rawget(v, "SendHitsToServer") and type(v.SendHitsToServer) == "function" then
-        RealSendHits = v.SendHitsToServer
-        break
+local function FindRealSendHits()
+    if RealSendHits then return RealSendHits end
+    if getgc then
+        for _, v in ipairs(getgc(true)) do
+            if type(v) == "table" and rawget(v, "SendHitsToServer") and type(v.SendHitsToServer) == "function" then
+                RealSendHits = v.SendHitsToServer
+                return RealSendHits
+            end
+        end
     end
+    return nil
 end
 
 
@@ -1321,21 +1327,26 @@ local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
     local enemy = GetNearEnemy(List, EFolder)
+    if not enemy then return end
+
     local etool = GetEquipedTool()
+    if not etool then return end
 
-    if not enemy or not etool then return end
+    local sendHits = FindRealSendHits()
+    local key = not sendHits and FindSessionKey() or nil
 
-    local key = FindSessionKey()
-    pcall(function()
+    local ok, err = pcall(function()
         RegisterAttack:FireServer(9e-9)
-        if key then
+        if sendHits then
+            sendHits(enemy, List)
+        elseif key then
             RegisterHit:FireServer(enemy, List, nil, key)
         else
             RegisterHit:FireServer(enemy, List)
         end
     end)
+    if not ok then warn("Loi GetAttack:", err) end
 end
-
 
 
 local function GetMyBoat()
