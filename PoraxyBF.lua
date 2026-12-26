@@ -1211,12 +1211,24 @@ local function StopTween()
     task.wait()
     _G.StartTween = false
 end
-print("Test 4")
-local function EquipWeapon(name)
-    if LocalPlayer.Character:FindFirstChild(name) then return end
-    if LocalPlayer.Backpack:FindFirstChild(name) then
-        local Weapon = LocalPlayer.Backpack:FindFirstChild(name)
-        Character.Humanoid:EquipTool(Weapon)
+local function EquipWeapon(tooltip)
+
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    if not hum or hum.Health <= 0 or not tooltip then return end
+
+    for _, c in pairs(char:GetChildren()) do
+        if c:IsA("Tool") and c.ToolTip == tooltip then
+            return
+        end
+    end
+
+    for _, v in pairs(LocalPlayer.Backpack:GetChildren()) do
+        if v:IsA("Tool") and v.ToolTip == tooltip then
+            IsFruit = (tooltip == "Blox Fruit")
+            hum:EquipTool(v)
+            break
+        end
     end
 end
 
@@ -1470,7 +1482,7 @@ task.spawn(function()
                                 HaveEnemy = true
                                 repeat
                                     task.wait(0.1)
-                                    EquipWeapon(SelectWeapon)
+                                    EquipWeapon(SelectedWeapon)
                                     PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * DefaultPos
                                     GetAttack()
                                     BusoEnabled()
@@ -1559,7 +1571,7 @@ task.spawn(function()
                     nearestEnemy.HumanoidRootPart.Size = Vector3.new(50, 50, 50)
                     repeat
                         task.wait(0.1)
-                        EquipWeapon(SelectWeapon)
+                        EquipWeapon(SelectedWeapon)
                         PlayerHUM.CFrame = nearestEnemy.HumanoidRootPart.CFrame * DefaultPos
                         GetAttack()
                         BusoEnabled()
@@ -1888,7 +1900,7 @@ task.spawn(function()
                                         sabere.Humanoid.WalkSpeed = 0
                                         repeat
                                             task.wait(0.015)
-                                            EquipWeapon(SelectWeapon)
+                                            EquipWeapon(SelectedWeapon)
                                             GetAttack()
                                             BusoEnabled()
                                             PlayerHUM.CFrame = sabere.HumanoidRootPart.CFrame * DefaultPos
@@ -1930,7 +1942,7 @@ task.spawn(function()
                                     saber.Humanoid.WalkSpeed = 0
                                     repeat
                                         task.wait(0.015)
-                                        EquipWeapon(SelectWeapon)
+                                        EquipWeapon(SelectedWeapon)
                                         GetAttack()
                                         BusoEnabled()
                                         PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * DefaultPos
@@ -1973,7 +1985,7 @@ local function AttackIceAdmiral()
             BusoEnabled()
             repeat
                 task.wait(0.05)
-                EquipWeapon(SelectWeapon)
+                EquipWeapon(SelectedWeapon)
                 GetAttack()
                 PlayerHUM.CFrame = icea.HumanoidRootPart.CFrame * DefaultPos
             until icea.Humanoid.Health <= 0 or not _G.AutoSea2 or not icea.Parent
@@ -2146,7 +2158,7 @@ task.spawn(function()
                             if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                             repeat
                                 task.wait(0.015)
-                                EquipWeapon(SelectWeapon)
+                                EquipWeapon(SelectedWeapon)
                                 GetAttack() 
                                 PlayerHUM.CFrame = boss.HumanoidRootPart.CFrame * DefaultPos
                                 sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
@@ -2213,7 +2225,7 @@ task.spawn(function()
                                 if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                                 repeat
                                     task.wait(0.015)
-                                    EquipWeapon(SelectWeapon)
+                                    EquipWeapon(SelectedWeapon)
                                     GetAttack()
                                     local targetPos2 = aia.HumanoidRootPart.CFrame * DefaultPos
                                     if (PlayerHUM.Position - targetPos2.Position).Magnitude > 10 then
@@ -2243,7 +2255,7 @@ task.spawn(function()
                             repeat
                                 task.wait(0.015)
                                 BringMob = true
-                                EquipWeapon(SelectWeapon)
+                                EquipWeapon(SelectedWeapon)
                                 GetAttack()
                                 local targetPos = ene.HumanoidRootPart.CFrame * DefaultPos
                                 if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
@@ -2302,7 +2314,7 @@ task.spawn(function()
 
                     repeat
                         task.wait(0.2)
-                        EquipWeapon(SelectWeapon)
+                        EquipWeapon(SelectedWeapon)
                         BusoEnabled()
 
                         local rootChar = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
@@ -2426,6 +2438,57 @@ task.spawn(function()
             DefaultPos = FruitPos
         else
             DefaultPos = SavedCFrame
+        end
+    end
+end)
+
+_G.AutoGetPole = false
+local IsAPole = false
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoGetPole == true then
+            IsAPole = true
+            if game.workspace.Enemies:FindFirstChild("Thunder God") then
+                for _, god in pairs(game.workspace.Enemies:GetChildren()) do
+                    if god:FindFirstChild("HumanoidRootPart") and god:FindFirstChild("Humanoid") and god.Humanoid.Health > 0 then
+                        if god.Name == "Thunder God" then
+                            local PosGD = god.HumanoidRootPart.CFrame * DefaultPos
+                            local tw = TweenToLocation(PosGD)
+                            if tw then tw.Completed:wait() end
+                            god.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                            god.Humanoid.WalkSpeed = 0
+                            repeat
+                                task.wait(0.015)
+                                EquipWeapon(SelectedWeapon)
+                                BusoEnabled()
+                                GetAttack()
+                            until god.Humanoid.Health <= 0 or not god.Parent or _G.AutoGetPole == false
+                            local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                            local AT = PlayerHUM:FindFirstChild("Atacc")
+                            if BLV then BLV:Destroy() end
+                            if AT then AT:Destroy() end
+                        end
+                    end
+                end
+            else
+                local t = TweenToLocation(CFrame.new(-7114.33, 5637.73, 304.69))
+                if t then t.Completed:wait() end
+            end
+        elseif IsAPole == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsAPole = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
         end
     end
 end)
@@ -2805,7 +2868,7 @@ local ItemsSection = SHTab:Section({
 
 local AutoSaberToggle = ItemsSection:Toggle({
     Title = "Auto Saber",
-    Desc = "Auto get saber", 
+    Desc = "Auto get saber (sea 1)", 
     Icon = "power", 
     Value = false, 
     Type = "Toggle",
@@ -2818,7 +2881,7 @@ local AutoSaberToggle = ItemsSection:Toggle({
 
 local AutoRengokuToggle = ItemsSection:Toggle({
     Title = "Auto Rengoku",
-    Desc = "Auto get Rengoku", 
+    Desc = "Auto get Rengoku (sea 2)", 
     Icon = "power", 
     Value = false, 
     Type = "Toggle",
@@ -2826,6 +2889,19 @@ local AutoRengokuToggle = ItemsSection:Toggle({
     Flag = "autorengoku_toggle",
     Callback = function(state)
         _G.AutoRengoku = state
+    end
+})
+
+local AutoPoleToggle = ItemsSection:Toggle({
+    Title = "Auto Pole",
+    Desc = "Auto get Pole (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autopole_toggle",
+    Callback = function(state)
+        _G.AutoGetPole = state
     end
 })
 
