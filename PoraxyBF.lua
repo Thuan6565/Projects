@@ -1487,16 +1487,16 @@ task.spawn(function()
                                 enemy.Humanoid.WalkSpeed = 0
                                 enemy.HumanoidRootPart.Size = Vector3.new(50,50,50)
                                 HaveEnemy = true
-										print("1. IsMobile:", IsMobile)
-print("2. GameSessionKey:", GameSessionKey)
-print("3. ETool:", GetEquipedTool())
-local t = {}
-print("4. NearEnemy:", GetNearEnemy(t, workspace.Enemies:GetChildren()))
                                 repeat
                                     task.wait(0.1)
                                     EquipWeapon(SelectWeapon)
                                     PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
                                     GetAttack()
+									print("1. IsMobile:", IsMobile)
+									print("2. GameSessionKey:", GameSessionKey)
+									print("3. ETool:", GetEquipedTool())
+									local t = {}
+									print("4. NearEnemy:", GetNearEnemy(t, workspace.Enemies:GetChildren()))
                                     BusoEnabled()
                                     BringMob = true
                                     local targetPos = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
@@ -2811,7 +2811,11 @@ local BringMobToggle = STab:Toggle({
 })
 
 
-
+print("1. IsMobile:", IsMobile)
+print("2. GameSessionKey:", GameSessionKey)
+print("3. ETool:", GetEquipedTool())
+local t = {}
+print("4. NearEnemy:", GetNearEnemy(t, workspace.Enemies:GetChildren()))
 
 
 ---------------------------------------------------------------------------
