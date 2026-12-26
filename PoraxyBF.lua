@@ -123,12 +123,19 @@ local function InitAttackData()
                 if type(fn) == "function" and (not islclosure or islclosure(fn)) and (not isexecutorclosure or not isexecutorclosure(fn)) then
                     local ok, upvalues = pcall(debug.getupvalues, fn)
                     if ok and upvalues then
+                        local hasHitEvent = false
+                        local foundKey = nil
                         for _, val in pairs(upvalues) do
-                            -- Khớp chính xác độ dài 8 ký tự (3 số UserId + 5 ký tự coroutine) của CombatUtil
-                            if type(val) == "string" and #val == 8 and val:sub(1, 3) == uidPrefix then
-                                GameSessionKey = val
-                                return
+                            if type(val) == "table" and rawget(val, "RegisterHitEvent") then
+                                hasHitEvent = true
+                            elseif type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 5 and #val <= 12 then
+                                foundKey = val
                             end
+                        end
+                        -- Bắt buộc thỏa mãn CẢ 2: thuộc hàm chứa RegisterHitEvent VÀ khớp 3 số UserId
+                        if hasHitEvent and foundKey then
+                            GameSessionKey = foundKey
+                            return
                         end
                     end
                 end
@@ -1322,8 +1329,11 @@ local function GetAttack()
 end
 ]]
 
+
 local function GetAttack()
-    if os.clock() - LastAttackTime < 0.085 then return end
+    -- Mobile dùng nhịp 0.15s để chống dồn gói tin qua Wi-Fi/4G; PC dùng 0.085s
+    local attackDelay = IsMobile and 0.15 or 0.085
+    if os.clock() - LastAttackTime < attackDelay then return end
 
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -1337,7 +1347,7 @@ local function GetAttack()
     LastAttackTime = os.clock()
 
     pcall(function()
-        RegisterAttack:FireServer(0.1)
+        RegisterAttack:FireServer(IsMobile and 0.2 or 0.1)
         if IsMobile and GameSessionKey then
             RegisterHit:FireServer(enemy, List, nil, GameSessionKey)
         elseif not IsMobile and RealSendHits then
@@ -1347,7 +1357,6 @@ local function GetAttack()
         end
     end)
 end
-
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
     
