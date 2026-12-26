@@ -111,24 +111,20 @@ for _, v in ipairs(getgc(true)) do
 end
 
 
-local UserInputService = game:GetService("UserInputService")
-local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
-local CollectionService = game:GetService("CollectionService")
-
-local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-
 local GameSessionKey = nil
 local function FindSessionKey()
     if GameSessionKey then return GameSessionKey end
     local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
-    for _, fn in ipairs(getgc(false)) do
-        if type(fn) == "function" and islclosure(fn) and not isexecutorclosure(fn) then
-            local ok, upvalues = pcall(debug.getupvalues, fn)
-            if ok and upvalues then
-                for _, val in pairs(upvalues) do
-                    if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
-                        GameSessionKey = val
-                        return val
+    if getgc and debug and debug.getupvalues then
+        for _, fn in ipairs(getgc(false)) do
+            if type(fn) == "function" and (not islclosure or islclosure(fn)) and (not isexecutorclosure or not isexecutorclosure(fn)) then
+                local ok, upvalues = pcall(debug.getupvalues, fn)
+                if ok and upvalues then
+                    for _, val in pairs(upvalues) do
+                        if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
+                            GameSessionKey = val
+                            return val
+                        end
                     end
                 end
             end
@@ -136,6 +132,13 @@ local function FindSessionKey()
     end
     return nil
 end
+
+
+local UserInputService = game:GetService("UserInputService")
+local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
+local CollectionService = game:GetService("CollectionService")
+
+local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
@@ -1332,6 +1335,7 @@ local function GetAttack()
         end
     end)
 end
+
 
 
 local function GetMyBoat()
