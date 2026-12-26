@@ -111,10 +111,11 @@ local IsMobile = UserInputService.TouchEnabled and not UserInputService.Keyboard
 local RealSendHits = nil
 local GameSessionKey = nil
 local LastScanTime = 0
+local LastAttackTime = 0
 
 local function InitAttackData()
     if IsMobile then
-        if GameSessionKey or (os.clock() - LastScanTime < 3) then return end
+        if GameSessionKey or (os.clock() - LastScanTime < 2) then return end
         LastScanTime = os.clock()
         local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
         if getgc and debug and debug.getupvalues then
@@ -123,7 +124,8 @@ local function InitAttackData()
                     local ok, upvalues = pcall(debug.getupvalues, fn)
                     if ok and upvalues then
                         for _, val in pairs(upvalues) do
-                            if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
+                            -- Khớp chính xác độ dài 8 ký tự (3 số UserId + 5 ký tự coroutine) của CombatUtil
+                            if type(val) == "string" and #val == 8 and val:sub(1, 3) == uidPrefix then
                                 GameSessionKey = val
                                 return
                             end
@@ -1321,6 +1323,8 @@ end
 ]]
 
 local function GetAttack()
+    if os.clock() - LastAttackTime < 0.085 then return end
+
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
     local enemy = GetNearEnemy(List, EFolder)
@@ -1330,9 +1334,11 @@ local function GetAttack()
     if not etool then return end
 
     InitAttackData()
+    if IsMobile and not GameSessionKey then return end
 
+    LastAttackTime = os.clock()
     pcall(function()
-        RegisterAttack:FireServer(9e-9)
+        RegisterAttack:FireServer(0.1)
         if IsMobile and GameSessionKey then
             RegisterHit:FireServer(enemy, List, nil, GameSessionKey)
         elseif not IsMobile and RealSendHits then
