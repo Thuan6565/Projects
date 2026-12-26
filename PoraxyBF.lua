@@ -85,7 +85,6 @@ LocalPlayer.CharacterAdded:Connect(function(newCharacter)
     Humanoid = newCharacter:WaitForChild("Humanoid")
 end)
 
-local UserInputService = game:GetService("UserInputService")
 local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -103,54 +102,20 @@ local CommEEvent = ReplicatedStorage.Remotes.CommE
 local CommFEvent = ReplicatedStorage.Remotes.CommF_
 local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
 local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
+local RealSendHits = nil
+for _, v in ipairs(getgc(true)) do
+    if type(v) == "table" and rawget(v, "SendHitsToServer") and type(v.SendHitsToServer) == "function" then
+        RealSendHits = v.SendHitsToServer
+        break
+    end
+end
+
 
 local UserInputService = game:GetService("UserInputService")
 local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
 local CollectionService = game:GetService("CollectionService")
 
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-local RealSendHits = nil
-local GameSessionKey = nil
-local LastTriggerTime = 0
-local LastAttackTime = 0
-
--- Bắt tự động tham số thứ 4 (sessionKey) ngay khi game gửi RegisterHit lần đầu trên Mobile
-if IsMobile and hookmetamethod and getnamecallmethod then
-    local oldNamecall
-    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-        local method = getnamecallmethod()
-        if not GameSessionKey and self == RegisterHit and method == "FireServer" then
-            local args = {...}
-            if type(args[4]) == "string" and #args[4] >= 4 then
-                GameSessionKey = args[4]
-                print("Da bat duoc SessionKey:", GameSessionKey)
-            end
-        end
-        return oldNamecall(self, ...)
-    end)
-end
-
-local function InitAttackData()
-    if IsMobile then
-        -- Nếu chưa bắt được SessionKey: cứ mỗi 1.5s vung tay 1 cái để game tự gửi gói tin cho bẫy bắt
-        if not GameSessionKey and (os.clock() - LastTriggerTime >= 1.5) then
-            LastTriggerTime = os.clock()
-            local tool = GetEquipedTool()
-            if tool then
-                pcall(function() CombatController:Attack(tool) end)
-            end
-        end
-    else
-        if not RealSendHits then
-            pcall(function()
-                local g = require(ReplicatedStorage.Global)
-                if g and type(g.SendHitsToServer) == "function" then
-                    RealSendHits = g.SendHitsToServer
-                end
-            end)
-        end
-    end
-end
 
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
@@ -1305,8 +1270,6 @@ local function BusoEnabled()
     end
 end
 
---[[
-
 local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -1327,36 +1290,8 @@ local function GetAttack()
     end)
     if not ok then warn("Loi GetAttack:", err) end
 end
-]]
 
 
-local function GetAttack()
-    -- Mobile dùng nhịp 0.15s để chống dồn gói tin qua Wi-Fi/4G; PC dùng 0.085s
-    local attackDelay = IsMobile and 0.15 or 0.085
-    if os.clock() - LastAttackTime < attackDelay then return end
-
-    local List = {}
-    local EFolder = game.workspace.Enemies:GetChildren()
-    local enemy = GetNearEnemy(List, EFolder)
-    if not enemy then return end
-
-    local etool = GetEquipedTool()
-    if not etool then return end
-
-    InitAttackData()
-    LastAttackTime = os.clock()
-
-    pcall(function()
-        RegisterAttack:FireServer(IsMobile and 0.2 or 0.1)
-        if IsMobile and GameSessionKey then
-            RegisterHit:FireServer(enemy, List, nil, GameSessionKey)
-        elseif not IsMobile and RealSendHits then
-            RealSendHits(enemy, List)
-        else
-            RegisterHit:FireServer(enemy, List)
-        end
-    end)
-end
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
     
@@ -1492,11 +1427,6 @@ task.spawn(function()
                                     EquipWeapon(SelectWeapon)
                                     PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
                                     GetAttack()
-									print("1. IsMobile:", IsMobile)
-									print("2. GameSessionKey:", GameSessionKey)
-									print("3. ETool:", GetEquipedTool())
-									local t = {}
-									print("4. NearEnemy:", GetNearEnemy(t, workspace.Enemies:GetChildren()))
                                     BusoEnabled()
                                     BringMob = true
                                     local targetPos = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
@@ -2811,11 +2741,7 @@ local BringMobToggle = STab:Toggle({
 })
 
 
-print("1. IsMobile:", IsMobile)
-print("2. GameSessionKey:", GameSessionKey)
-print("3. ETool:", GetEquipedTool())
-local t = {}
-print("4. NearEnemy:", GetNearEnemy(t, workspace.Enemies:GetChildren()))
+
 
 
 ---------------------------------------------------------------------------
@@ -2857,4 +2783,8 @@ elseif Sea3 then
     BuyDragonTalonB:Unlock()
     BuyGodhumanB:Unlock()
     BuySanguineArtB:Unlock()
+end
+
+if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+    LocalPlayer:Kick("You cannot use Poraxy Hub PC/Laptop on Mobile. Please use the Mobile version when Poraxy Hub releases an update for mobile!")
 end
