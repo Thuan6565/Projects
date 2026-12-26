@@ -102,50 +102,47 @@ local CommEEvent = ReplicatedStorage.Remotes.CommE
 local CommFEvent = ReplicatedStorage.Remotes.CommF_
 local RegisterAttack = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterAttack")
 local RegisterHit = ReplicatedStorage:WaitForChild("Modules"):WaitForChild("Net"):WaitForChild("RE/RegisterHit")
-local RealSendHits = nil
-local function FindRealSendHits()
-    if RealSendHits then return RealSendHits end
-    if getgc then
-        for _, v in ipairs(getgc(true)) do
-            if type(v) == "table" and rawget(v, "SendHitsToServer") and type(v.SendHitsToServer) == "function" then
-                RealSendHits = v.SendHitsToServer
-                return RealSendHits
-            end
-        end
-    end
-    return nil
-end
-
-
-local GameSessionKey = nil
-local function FindSessionKey()
-    if GameSessionKey then return GameSessionKey end
-    local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
-    if getgc and debug and debug.getupvalues then
-        for _, fn in ipairs(getgc(false)) do
-            if type(fn) == "function" and (not islclosure or islclosure(fn)) and (not isexecutorclosure or not isexecutorclosure(fn)) then
-                local ok, upvalues = pcall(debug.getupvalues, fn)
-                if ok and upvalues then
-                    for _, val in pairs(upvalues) do
-                        if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
-                            GameSessionKey = val
-                            return val
-                        end
-                    end
-                end
-            end
-        end
-    end
-    return nil
-end
-
 
 local UserInputService = game:GetService("UserInputService")
 local CombatController = require(game.ReplicatedStorage.Controllers.CombatController)
 local CollectionService = game:GetService("CollectionService")
 
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local RealSendHits = nil
+local GameSessionKey = nil
+local LastScanTime = 0
 
+local function InitAttackData()
+    if IsMobile then
+        if GameSessionKey or (os.clock() - LastScanTime < 3) then return end
+        LastScanTime = os.clock()
+        local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
+        if getgc and debug and debug.getupvalues then
+            for _, fn in ipairs(getgc(false)) do
+                if type(fn) == "function" and (not islclosure or islclosure(fn)) and (not isexecutorclosure or not isexecutorclosure(fn)) then
+                    local ok, upvalues = pcall(debug.getupvalues, fn)
+                    if ok and upvalues then
+                        for _, val in pairs(upvalues) do
+                            if type(val) == "string" and val:sub(1, 3) == uidPrefix and #val >= 6 and #val <= 10 then
+                                GameSessionKey = val
+                                return
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    else
+        if not RealSendHits then
+            pcall(function()
+                local g = require(ReplicatedStorage.Global)
+                if g and type(g.SendHitsToServer) == "function" then
+                    RealSendHits = g.SendHitsToServer
+                end
+            end)
+        end
+    end
+end
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
@@ -1332,22 +1329,19 @@ local function GetAttack()
     local etool = GetEquipedTool()
     if not etool then return end
 
-    local sendHits = FindRealSendHits()
-    local key = not sendHits and FindSessionKey() or nil
+    InitAttackData()
 
-    local ok, err = pcall(function()
+    pcall(function()
         RegisterAttack:FireServer(9e-9)
-        if sendHits then
-            sendHits(enemy, List)
-        elseif key then
-            RegisterHit:FireServer(enemy, List, nil, key)
+        if IsMobile and GameSessionKey then
+            RegisterHit:FireServer(enemy, List, nil, GameSessionKey)
+        elseif not IsMobile and RealSendHits then
+            RealSendHits(enemy, List)
         else
             RegisterHit:FireServer(enemy, List)
         end
     end)
-    if not ok then warn("Loi GetAttack:", err) end
 end
-
 
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
