@@ -117,6 +117,10 @@ local CollectionService = game:GetService("CollectionService")
 
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
+local IsFruit = false
+local DefaultPos = CFrame.new(0,20,0)
+local FruitPos = CFrame.new(0,3,2)
+
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
@@ -1069,28 +1073,28 @@ local CFrameNPC
 local function GetArts(SelectA)
     CFrameNPC = nil
     if Sea1 then
-        if SelectA == "FishmanK" then
+        if SelectA == "BuyFishmanKarate" then
             CFrameNPC = CFrame.new(61714.73, 52.19, 875.27)
-        elseif SelectA == "DarkS" then
-            CFrameNPC = CFrame.new(-994.05, 27.30, 4026.26)
-        elseif SelectA == "Electro" then
+        elseif SelectA == "BuyBlackLeg" then
+            CFrameNPC = CFrame.new(-992.63, 27.37, 4024.86)
+        elseif SelectA == "BuyElectro" then
             CFrameNPC = CFrame.new(-4628.87, 13.46, -352.34)
         end
     end
     if Sea2 then
-        if SelectA == "DragonB" then
+        if SelectA == "BlackbeardReward" then
             CFrameNPC = CFrame.new(700.59, 186.99, 656.22)
-        elseif SelectA == "DeathS" then
+        elseif SelectA == "BuyDeathStep" then
             CFrameNPC = CFrame.new(6356.30, 296.66, -6764.50)
-        elseif SelectA == "SuperH" then
+        elseif SelectA == "BuySuperhuman" then
             CFrameNPC = CFrame.new(1379.94, 247.46, -5189.83)
-        elseif SelectA == "SharkmanK" then
+        elseif SelectA == "BuySharkmanKarate" then
             CFrameNPC = CFrame.new(-2602.80, 239.33, -10315.79)
-        elseif SelectA == "Electro" then
+        elseif SelectA == "BuyElectro" then
             CFrameNPC = CFrame.new(-4863.11, 35.07, -4768.97)
-        elseif SelectA == "FishmanK" then
+        elseif SelectA == "BuyFishmanKarate" then
             CFrameNPC = CFrame.new(-4953.30, 35.07, -4668.49)
-        elseif SelectA == "DarkS" then
+        elseif SelectA == "BuyBlackLeg" then
             CFrameNPC = CFrame.new(-4754.12, 35.07, -4850.14)
         end
     end
@@ -1270,6 +1274,7 @@ local function BusoEnabled()
     end
 end
 
+--[[
 local function GetAttack()
     local List = {}
     local EFolder = game.workspace.Enemies:GetChildren()
@@ -1279,6 +1284,44 @@ local function GetAttack()
     local etool = GetEquipedTool()
 
     if not etool then return end
+
+    local ok, err = pcall(function() 
+        RegisterAttack:FireServer(9e-9)
+        if RealSendHits then
+            RealSendHits(enemy, List)
+        else
+            RegisterHit:FireServer(enemy, List)
+        end
+    end)
+    if not ok then warn("Loi GetAttack:", err) end
+end
+]]
+
+local function GetAttack()
+    local List = {}
+    local EFolder = game.workspace.Enemies:GetChildren()
+    local enemy = GetNearEnemy(List, EFolder)
+
+    if not enemy then return end
+    local etool = GetEquipedTool()
+
+    if not etool then return end
+
+    local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    local tapRemote = hum and hum:FindFirstChild("")
+    if etool.ToolTip == "Blox Fruit" and tapRemote and tapRemote:IsA("RemoteFunction") then
+        local rootChar = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if rootChar then
+            local diff = Vector3.new(enemy.Position.X - rootChar.Position.X, 0, enemy.Position.Z - rootChar.Position.Z)
+            local flatDir = diff.Magnitude > 0 and diff.Unit or rootChar.CFrame.LookVector
+            task.spawn(function()
+                pcall(function()
+                    tapRemote:InvokeServer("TAP", flatDir, 1)
+                end)
+            end)
+        end
+        return
+    end
 
     local ok, err = pcall(function() 
         RegisterAttack:FireServer(9e-9)
@@ -1363,6 +1406,7 @@ task.spawn(function()
             for _, we in pairs(LocalPlayer.Backpack:GetChildren()) do
                 if we.ToolTip == "Melee" then
                     if LocalPlayer.Backpack:FindFirstChild(tostring(we.Name)) then
+                        IsFruit = false
                         SelectWeapon = we.Name
                     end
                 end
@@ -1371,6 +1415,7 @@ task.spawn(function()
             for _, fwe in pairs(LocalPlayer.Backpack:GetChildren()) do
                 if fwe.ToolTip == "Blox Fruit" then
                     if LocalPlayer.Backpack:FindFirstChild(tostring(fwe.Name)) then
+                        IsFruit = true
                         SelectWeapon = fwe.Name
                     end
                 end
@@ -1379,6 +1424,7 @@ task.spawn(function()
             for _, swe in pairs(LocalPlayer.Backpack:GetChildren()) do
                 if swe.ToolTip == "Sword" then
                     if LocalPlayer.Backpack:FindFirstChild(tostring(swe.Name)) then
+                        IsFruit = false
                         SelectWeapon = swe.Name
                     end
                 end
@@ -1416,7 +1462,7 @@ task.spawn(function()
                         if not _G.AutoLevel then break end
                         if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
                             if enemy.Name == Ms then
-                                local PosC = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                local PosC = enemy.HumanoidRootPart.CFrame * DefaultPos
                                 local tween = TweenToLocation(PosC)
                                 if tween then tween.Completed:Wait() end
                                 enemy.Humanoid.WalkSpeed = 0
@@ -1425,11 +1471,11 @@ task.spawn(function()
                                 repeat
                                     task.wait(0.1)
                                     EquipWeapon(SelectWeapon)
-                                    PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * DefaultPos
                                     GetAttack()
                                     BusoEnabled()
                                     BringMob = true
-                                    local targetPos = enemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    local targetPos = enemy.HumanoidRootPart.CFrame * DefaultPos
                                     if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
                                         TweenToLocation(targetPos)
                                     end
@@ -1452,7 +1498,7 @@ task.spawn(function()
                                 local dist = (PlayerHUM.Position - en.Position).Magnitude
                                 if dist > 25 and dist < 100 then
                                     FoundSpawn = true
-                                    local t = TweenToLocation(en.CFrame * CFrame.new(0, 20, 0))
+                                    local t = TweenToLocation(en.CFrame * DefaultPos)
                                 if t then t.Completed:Wait() end
                                     break
                                end
@@ -1506,7 +1552,7 @@ task.spawn(function()
                 end
 
                 if nearestEnemy then
-                    local PosF = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                    local PosF = nearestEnemy.HumanoidRootPart.CFrame * DefaultPos
                     local Tween = TweenToLocation(PosF)
                     if Tween then Tween.Completed:Wait() end
                     nearestEnemy.Humanoid.WalkSpeed = 0
@@ -1514,11 +1560,11 @@ task.spawn(function()
                     repeat
                         task.wait(0.1)
                         EquipWeapon(SelectWeapon)
-                        PlayerHUM.CFrame = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                        PlayerHUM.CFrame = nearestEnemy.HumanoidRootPart.CFrame * DefaultPos
                         GetAttack()
                         BusoEnabled()
                         BringMob = true
-                        local targetPos = nearestEnemy.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                        local targetPos = nearestEnemy.HumanoidRootPart.CFrame * DefaultPos
                         if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
                             TweenToLocation(targetPos)
                         end
@@ -1835,7 +1881,7 @@ task.spawn(function()
                             for _, sabere in pairs(game.workspace.Enemies:GetChildren()) do
                                 if sabere.Name == "Mob Leader" then
                                     if (sabere:FindFirstChild("HumanoidRootPart") and sabere:FindFirstChild("Humanoid") and sabere.Humanoid.Health > 0) then
-                                        local PosSA = sabere.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                        local PosSA = sabere.HumanoidRootPart.CFrame * DefaultPos
                                         local tween = TweenToLocation(PosSA)
                                         if tween then tween.Completed:Wait() end
                                         sabere.HumanoidRootPart.Size = Vector3.new(50,50,50)
@@ -1845,7 +1891,7 @@ task.spawn(function()
                                             EquipWeapon(SelectWeapon)
                                             GetAttack()
                                             BusoEnabled()
-                                            PlayerHUM.CFrame = sabere.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                            PlayerHUM.CFrame = sabere.HumanoidRootPart.CFrame * DefaultPos
                                             BringMob = false
                                         until _G.AutoSaber == false or sabere.Humanoid.Health <= 0 or not sabere.Parent
                                         local BLV = PlayerHUM:FindFirstChild("LBodyVel")
@@ -1877,7 +1923,7 @@ task.spawn(function()
                         for _, saber in pairs(game.workspace.Enemies:GetChildren()) do 
                             if saber.Name == "Saber Expert" then
                                 if saber:FindFirstChild("HumanoidRootPart") and saber:FindFirstChild("Humanoid") and saber.Humanoid.Health > 0 then
-                                    local PosSAB = saber.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                    local PosSAB = saber.HumanoidRootPart.CFrame * DefaultPos
                                     local tween = TweenToLocation(PosSAB)
                                     if tween then tween.Completed:Wait() end
                                     saber.HumanoidRootPart.Size = Vector3.new(50,50,50)
@@ -1887,7 +1933,7 @@ task.spawn(function()
                                         EquipWeapon(SelectWeapon)
                                         GetAttack()
                                         BusoEnabled()
-                                        PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                        PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * DefaultPos
                                         BringMob = false
                                     until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent
                                     local BLV = PlayerHUM:FindFirstChild("LBodyVel")
@@ -1922,14 +1968,14 @@ _G.AutoSea2 = false
 local function AttackIceAdmiral()
     for _, icea in pairs(workspace.Enemies:GetChildren()) do
         if icea.Name == "Ice Admiral" and icea:FindFirstChild("HumanoidRootPart") and icea:FindFirstChild("Humanoid") and icea.Humanoid.Health > 0 then
-            local tf = TweenToLocation(icea.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0))
+            local tf = TweenToLocation(icea.HumanoidRootPart.CFrame * DefaultPos)
             if tf then tf.Completed:Wait() end
             BusoEnabled()
             repeat
                 task.wait(0.05)
                 EquipWeapon(SelectWeapon)
                 GetAttack()
-                PlayerHUM.CFrame = icea.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                PlayerHUM.CFrame = icea.HumanoidRootPart.CFrame * DefaultPos
             until icea.Humanoid.Health <= 0 or not _G.AutoSea2 or not icea.Parent
             local BLV = PlayerHUM:FindFirstChild("LBodyVel")
             local AT = PlayerHUM:FindFirstChild("Atacc")
@@ -2092,7 +2138,7 @@ task.spawn(function()
                     if not _G.AutoSBoss then break end
                     if boss:FindFirstChild("HumanoidRootPart") and boss:FindFirstChild("Humanoid") and boss.Humanoid.Health > 0 then
                         if boss.Name == BossMon then
-                            local PosB = boss.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                            local PosB = boss.HumanoidRootPart.CFrame * DefaultPos
                             local tw = TweenToLocation(PosB)
                             if tw then tw.Completed:Wait() end
                             boss.HumanoidRootPart.Size = Vector3.new(50,50,50)
@@ -2102,7 +2148,7 @@ task.spawn(function()
                                 task.wait(0.015)
                                 EquipWeapon(SelectWeapon)
                                 GetAttack() 
-                                PlayerHUM.CFrame = boss.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                PlayerHUM.CFrame = boss.HumanoidRootPart.CFrame * DefaultPos
                                 sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
                             until boss.Humanoid.Health <= 0 or not boss.Parent or _G.AutoSBoss == false 
                             local BLV = PlayerHUM:FindFirstChild("LBodyVel")
@@ -2159,7 +2205,7 @@ task.spawn(function()
                     for _, aia in pairs(game.workspace.Enemies:GetChildren()) do
                         if aia:FindFirstChild("HumanoidRootPart") and aia:FindFirstChild("Humanoid") and aia.Humanoid.Health > 0 then
                             if aia.Name == "Awakened Ice Admiral" then
-                                local PosK = aia.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                                local PosK = aia.HumanoidRootPart.CFrame * DefaultPos
                                 local g = TweenToLocation(PosK)
                                 if g then g.Completed:Wait() end
                                 aia.HumanoidRootPart.Size = Vector3.new(50,50,50)
@@ -2169,7 +2215,7 @@ task.spawn(function()
                                     task.wait(0.015)
                                     EquipWeapon(SelectWeapon)
                                     GetAttack()
-                                    local targetPos2 = aia.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                    local targetPos2 = aia.HumanoidRootPart.CFrame * DefaultPos
                                     if (PlayerHUM.Position - targetPos2.Position).Magnitude > 10 then
                                        TweenToLocation(targetPos2)
                                     end
@@ -2188,7 +2234,7 @@ task.spawn(function()
                 elseif (game:GetService("Workspace").Enemies:FindFirstChild("Snow Lurker") or game:GetService("Workspace").Enemies:FindFirstChild("Arctic Warrior")) then
                     for _, ene in pairs(game.workspace.Enemies:GetChildren()) do
                         if (ene.Name == "Snow Lurker" or ene.Name == "Arctic Warrior") and ene:FindFirstChild("HumanoidRootPart") and ene:FindFirstChild("Humanoid") and ene.Humanoid.Health > 0 then
-                            local PosSD = ene.HumanoidRootPart.CFrame * CFrame.new(0,20,0)
+                            local PosSD = ene.HumanoidRootPart.CFrame * DefaultPos
                             local gs = TweenToLocation(PosSD)
                             if gs then gs.Completed:Wait() end
                             ene.HumanoidRootPart.Size = Vector3.new(50,50,50)
@@ -2199,7 +2245,7 @@ task.spawn(function()
                                 BringMob = true
                                 EquipWeapon(SelectWeapon)
                                 GetAttack()
-                                local targetPos = ene.HumanoidRootPart.CFrame * CFrame.new(0, 20, 0)
+                                local targetPos = ene.HumanoidRootPart.CFrame * DefaultPos
                                 if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
                                     TweenToLocation(targetPos)
                                 end
@@ -2288,6 +2334,98 @@ task.spawn(function()
             if hum and hum.PlatformStand then
                 hum.PlatformStand = false
             end
+        end
+    end
+end)
+
+local IsBArtTweening = false
+local function LearnArts(...)
+    local A = ...
+    if IsBArtTweening == false then
+        IsBArtTweening = true
+        local CFrameNPC = GetArts(A)
+        if not CFrameNPC then IsBArtTweening = false return end
+        local TW = TweenToLocation(CFrameNPC)
+        if TW then TW.Completed:Wait() end
+        task.wait(0.7)
+        CommFEvent:InvokeServer(...)
+        local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+        local AT = PlayerHUM:FindFirstChild("Atacc")
+        if BLV then BLV:Destroy() end
+        if AT then AT:Destroy() end
+        IsBArtTweening = false
+    end
+end
+
+_G.AutoFruitGift = false
+
+local function FindCountdown()
+    local v1 = nil
+    local v2 = nil
+    local map = workspace:FindFirstChild("Map")
+    if not map then return nil end
+
+    for _, model in pairs(map:GetChildren()) do 
+        if model:IsA("Model") and (model.Name == "CandyCane" or model:FindFirstChild("ChristmasEvent")) then
+            v1 = model
+            break
+        end
+    end
+
+    if not v1 then return nil end
+
+    for _, countdownpart in pairs(v1:GetChildren()) do
+        if countdownpart:IsA("Model") and countdownpart:FindFirstChild("Countdown") then
+            v2 = countdownpart:FindFirstChild("Countdown")
+            break
+        end
+    end
+
+
+    local textLabel = v2 and v2:FindFirstChild("SurfaceGui") and v2.SurfaceGui:FindFirstChild("TextLabel")
+    if textLabel then
+        local minsStr, secsStr = string.match(textLabel.Text, "(%d+):(%d+)")
+        if minsStr and secsStr then
+            return (tonumber(minsStr) * 60) + tonumber(secsStr) 
+        end
+    end
+    return nil
+end
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.AutoFruitGift == true then
+            local CountDown = FindCountdown()
+            if CountDown then
+                if Sea1 then
+                    if CountDown > 0 and CountDown >= 60 then
+                        task.wait(1)
+                    elseif CountDown <= 60 then
+                        local TW = TweenToLocation(CFrame.new(395.54, 24.32, -3643.07))
+                        if TW then TW.Completed:wait() end
+
+                        local currentCD = FindCountdown()
+                        if not currentCD or currentCD <= 1 then
+                            task.wait(15)
+                            -- Khi nao co hop qua roi thi lam tiep
+                        end
+                    end
+                end
+            end
+        end
+    end
+end)
+
+local SavedCFrame = DefaultPos
+
+task.spawn(function()
+    while task.wait(0.2) do
+        local etool = GetEquipedTool()
+        local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+        if etool and etool.ToolTip == "Blox Fruit" and hum and hum:FindFirstChild("") then
+            DefaultPos = FruitPos
+        else
+            DefaultPos = SavedCFrame
         end
     end
 end)
@@ -2552,8 +2690,7 @@ local BuySharkManKarateB = ArtSection:Button({
         if Sea1 then
             Notification("Error", "You need go to Sea 2 to learn this art", 8,"triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuySharkmanKarate")
-            CommFEvent:InvokeServer("BuySharkmanKarate", true)
+            LearnArts("BuySharkmanKarate")
         end
     end
 })
@@ -2561,21 +2698,21 @@ local BuySharkManKarateB = ArtSection:Button({
 local BuyBlackLegB = ArtSection:Button({
     Title = "Buy Dark Step",
     Callback = function()
-        CommFEvent:InvokeServer("BuyBlackLeg")
+        LearnArts("BuyBlackLeg")
     end
 })
 
 local BuyElectroB = ArtSection:Button({
     Title = "Buy Electro",
     Callback = function()
-        CommFEvent:InvokeServer("BuyElectro")
+        LearnArts("BuyElectro")
     end
 })
 
 local BuyFishmanKarateB = ArtSection:Button({
     Title = "Buy Fishman Karate",
     Callback = function()
-        CommFEvent:InvokeServer("BuyFishmanKarate")
+        LearnArts("BuyFishmanKarate")
     end
 })
 
@@ -2585,8 +2722,8 @@ local DragonBreathB = ArtSection:Button({
         if Sea1 then
             Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BlackbeardReward", "DragonClaw", "1")
-            CommFEvent:InvokeServer("BlackbeardReward", "DragonClaw", "2")
+            LearnArts("BlackbeardReward", "DragonClaw", "1")
+            LearnArts("BlackbeardReward", "DragonClaw", "2")
         end
     end
 })
@@ -2598,7 +2735,7 @@ local BuySuperhumanB = ArtSection:Button({
         if Sea1 then
             Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuySuperhuman")
+            LearnArts("BuySuperhuman")
         end
     end
 })
@@ -2609,7 +2746,7 @@ local BuyDeathStepB = ArtSection:Button({
         if Sea1 then
             Notification("Error", "You need go to Sea 2 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuyDeathStep")
+            LearnArts("BuyDeathStep")
         end
     end
 })
@@ -2620,7 +2757,7 @@ local BuyElectricClawB = ArtSection:Button({
         if Sea1 or Sea2 then
             Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuyElectricClaw")
+            LearnArts("BuyElectricClaw")
         end
     end
 })
@@ -2631,7 +2768,7 @@ local BuyDragonTalonB = ArtSection:Button({
         if Sea1 or Sea2 then
             Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuyDragonTalon")
+            LearnArts("BuyDragonTalon")
         end
     end
 })
@@ -2642,7 +2779,7 @@ local BuyGodhumanB = ArtSection:Button({
         if Sea1 or Sea2 then
             Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuyGodhuman")
+            LearnArts("BuyGodhuman")
         end
     end
 })
@@ -2653,7 +2790,7 @@ local BuySanguineArtB = ArtSection:Button({
         if Sea1 or Sea2 then
             Notification("Error", "You need go to Sea 3 to learn this art", 8, "triangle-exclamation-point")
         else
-            CommFEvent:InvokeServer("BuySanguineArt")
+            LearnArts("BuySanguineArt")
         end
     end
 })
