@@ -1334,9 +1334,8 @@ local function GetAttack()
     if not etool then return end
 
     InitAttackData()
-    if IsMobile and not GameSessionKey then return end
-
     LastAttackTime = os.clock()
+
     pcall(function()
         RegisterAttack:FireServer(0.1)
         if IsMobile and GameSessionKey then
