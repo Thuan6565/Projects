@@ -85,6 +85,7 @@ LocalPlayer.CharacterAdded:Connect(function(newCharacter)
     Humanoid = newCharacter:WaitForChild("Humanoid")
 end)
 
+local UserInputService = game:GetService("UserInputService")
 local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -110,32 +111,33 @@ local CollectionService = game:GetService("CollectionService")
 local IsMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local RealSendHits = nil
 local GameSessionKey = nil
-local LastScanTime = 0
+local LastTriggerTime = 0
+local LastAttackTime = 0
+
+-- Bắt tự động tham số thứ 4 (sessionKey) ngay khi game gửi RegisterHit lần đầu trên Mobile
+if IsMobile and hookmetamethod and getnamecallmethod then
+    local oldNamecall
+    oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+        local method = getnamecallmethod()
+        if not GameSessionKey and self == RegisterHit and method == "FireServer" then
+            local args = {...}
+            if type(args[4]) == "string" and #args[4] >= 4 then
+                GameSessionKey = args[4]
+                print("Da bat duoc SessionKey:", GameSessionKey)
+            end
+        end
+        return oldNamecall(self, ...)
+    end)
+end
 
 local function InitAttackData()
     if IsMobile then
-        if GameSessionKey or (os.clock() - LastScanTime < 2) then return end
-        LastScanTime = os.clock()
-
-        local uidPrefix = tostring(game.Players.LocalPlayer.UserId):sub(2, 4)
-        if getgc and debug then
-            -- Chỉ lọc các đối tượng là "thread" (coroutine) -> siêu nhẹ, 0% lag!
-            for _, obj in ipairs(getgc(true)) do
-                if type(obj) == "thread" then
-                    -- Đọc biến cục bộ (local) hoặc upvalue bên trong thread đang yield() của CombatUtil
-                    for level = 1, 5 do
-                        local ok, name, val = pcall(debug.getlocal, obj, level, 1)
-                        if not ok then break end
-                        for idx = 1, 10 do
-                            local ok2, _, lval = pcall(debug.getlocal, obj, level, idx)
-                            if not ok2 then break end
-                            if type(lval) == "string" and lval:sub(1, 3) == uidPrefix and #lval >= 5 and #lval <= 12 then
-                                GameSessionKey = lval
-                                return
-                            end
-                        end
-                    end
-                end
+        -- Nếu chưa bắt được SessionKey: cứ mỗi 1.5s vung tay 1 cái để game tự gửi gói tin cho bẫy bắt
+        if not GameSessionKey and (os.clock() - LastTriggerTime >= 1.5) then
+            LastTriggerTime = os.clock()
+            local tool = GetEquipedTool()
+            if tool then
+                pcall(function() CombatController:Attack(tool) end)
             end
         end
     else
