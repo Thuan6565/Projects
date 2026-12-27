@@ -121,6 +121,9 @@ local IsFruit = false
 local DefaultPos = CFrame.new(0,20,0)
 local FruitPos = CFrame.new(0,3,2)
 
+_G.AutoLevel = false
+_G.FastAttack = 0.015
+local fastattack = false
 -------------------------------------------------------------------------------------------
 ------------------------Functions----------------------------------------------------------
 
@@ -128,7 +131,7 @@ local Sea1 = false
 local Sea2 = false
 local Sea3 = false
 
-if PlaceID == 2753915549 then
+if PlaceID == 2753915549 or 85211729168715 then
     Sea1 = true
 elseif PlaceID == 79091703265657 or 4442272183 then
     Sea2 = true
@@ -208,6 +211,15 @@ function CheckLevel()
             NameMon = "Snowman"
             CFrameQ = CFrame.new(1399.98, 78.03, -1309.64)
             CFrameMon = CFrame.new(1229.41, 97.39, -1489.50)
+            local Yetis = game.workspace.Enemies:FindFirstChild("Yeti") or game:GetService("ReplicatedStorage"):FindFirstChild("Yeti")
+            if Levels >= 105 and Yetis and Yetis:FindFirstChild("Humanoid") and Yetis.Humanoid.Health > 0 then
+                Ms = "Yeti"
+                NameQuest = "SnowQuest"
+                QuestLv = 3
+                NameMon = "Yeti"
+                CFrameQ = CFrame.new(1399.98, 78.03, -1309.64)
+                CFrameMon = CFrame.new(1205.86, 112.98, -1578.85)
+            end
         elseif ((Levels == 120) or (Levels <= 149) or (SelectMonster == "Chief Petty Officer")) then
             Ms = "Chief Petty Officer"
             NameQuest = "MarineQuest2"
@@ -1212,24 +1224,43 @@ local function StopTween()
     _G.StartTween = false
 end
 local function EquipWeapon(tooltip)
+	local char = LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 or not tooltip then return end
 
-    local char = LocalPlayer.Character
-    local hum = char and char:FindFirstChildOfClass("Humanoid")
-    if not hum or hum.Health <= 0 or not tooltip then return end
+	local targetTool
+	for _, c in ipairs(char:GetChildren()) do
+		if c:IsA("Tool") and c.ToolTip == tooltip then
+			targetTool = c
+			break
+		end
+	end
 
-    for _, c in pairs(char:GetChildren()) do
-        if c:IsA("Tool") and c.ToolTip == tooltip then
-            return
-        end
-    end
+	if not targetTool then
+		local backpack = LocalPlayer:FindFirstChildOfClass("Backpack")
+		if backpack then
+			if tooltip == "Blox Fruit" and SelectWeapon then
+				local named = backpack:FindFirstChild(SelectWeapon)
+				if named and named:IsA("Tool") then targetTool = named end
+			end
+			if not targetTool then
+				for _, v in ipairs(backpack:GetChildren()) do
+					if v:IsA("Tool") and v.ToolTip == tooltip then
+						targetTool = v
+						break
+					end
+				end
+			end
+		end
+	end
+	if not targetTool then return end
 
-    for _, v in pairs(LocalPlayer.Backpack:GetChildren()) do
-        if v:IsA("Tool") and v.ToolTip == tooltip then
-            IsFruit = (tooltip == "Blox Fruit")
-            hum:EquipTool(v)
-            break
-        end
-    end
+	SelectWeapon = targetTool.Name
+	if targetTool.Parent == char then return end
+
+	pcall(function() hum:UnequipTools() end)
+	task.wait(0.05)
+	pcall(function() hum:EquipTool(targetTool) end)
 end
 
 local function GetNearEnemy(list, folder)
@@ -1307,7 +1338,7 @@ local function GetAttack()
     end)
     if not ok then warn("Loi GetAttack:", err) end
 end
-]]
+
 
 local function GetAttack()
     local List = {}
@@ -1345,7 +1376,114 @@ local function GetAttack()
     end)
     if not ok then warn("Loi GetAttack:", err) end
 end
+]]
 
+local CachedTapRemote = nil
+local CachedTapHum = nil
+local LastWeaponMode = nil
+local SwitchingFruit = false
+
+local function SyncFruitSwitch()
+	if SelectedWeapon == LastWeaponMode or SwitchingFruit then return end
+
+	if SelectedWeapon ~= "Blox Fruit" then
+		LastWeaponMode = SelectedWeapon
+		return
+	end
+
+	SwitchingFruit = true
+	CachedTapRemote = nil
+	CachedTapHum = nil
+
+	local char = LocalPlayer.Character or Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid") or Humanoid
+	if hum then
+		pcall(function() hum:UnequipTools() end)
+		task.wait(0.08)
+		EquipWeapon("Blox Fruit")
+		local equipped = GetEquipedTool()
+		if equipped and (equipped.ToolTip == "Blox Fruit" or SelectedWeapon == "Blox Fruit") then
+			LastWeaponMode = SelectedWeapon
+		end
+	end
+
+	SwitchingFruit = false
+end
+
+local function GetAttack()
+SyncFruitSwitch()
+	local List = {}
+	local EFolder = workspace.Enemies:GetChildren()
+	local enemy = GetNearEnemy(List, EFolder)
+	if not enemy then return end
+
+	local etool = GetEquipedTool()
+	if not etool then return end
+
+	local char = LocalPlayer.Character or Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid") or Humanoid
+	local rootChar = char and char:FindFirstChild("HumanoidRootPart") or PlayerHUM
+	local targetPart = enemy:IsA("BasePart") and enemy or enemy:FindFirstChild("HumanoidRootPart")
+
+	local isFruitMode = (SelectedWeapon == "Blox Fruit") or (etool.ToolTip == "Blox Fruit")
+
+	if isFruitMode and hum and rootChar and targetPart then
+		local tapRemotes = {}
+		for _, child in ipairs(hum:GetChildren()) do
+			if child.Name == "" and child:IsA("RemoteFunction") then
+				table.insert(tapRemotes, child)
+			end
+		end
+
+		if #tapRemotes > 0 then
+			local diff = Vector3.new(
+				targetPart.Position.X - rootChar.Position.X,
+				0,
+				targetPart.Position.Z - rootChar.Position.Z
+			)
+			local flatDir = diff.Magnitude > 0 and diff.Unit or rootChar.CFrame.LookVector
+
+			local fired = false
+			for _, rf in ipairs(tapRemotes) do
+				local ok, res = pcall(function()
+					return rf:InvokeServer("TAP", flatDir, 1)
+				end)
+				if ok and res ~= nil and res ~= false then
+	                fired = true
+	                break
+                end
+			end
+
+			if fired then
+				return
+			end
+		end
+
+		pcall(function()
+			etool:Activate()
+			if RegisterAttack then
+				RegisterAttack:FireServer(0)
+			end
+			if RealSendHits then
+				RealSendHits(enemy, List)
+			elseif RegisterHit then
+				RegisterHit:FireServer(enemy, List)
+			end
+		end)
+		return
+	end
+
+	pcall(function()
+		if RegisterAttack then
+			RegisterAttack:FireServer(9e-9)
+		end
+		if RealSendHits then
+			RealSendHits(enemy, List)
+		elseif RegisterHit then
+			RegisterHit:FireServer(enemy, List)
+		end
+	end)
+end
 
 local function GetMyBoat()
     local BoatF = game.workspace.Boats
@@ -1447,7 +1585,6 @@ end)
 
 
 local WasFarming = false
-_G.AutoLevel = false
 print("Test 6")
 task.spawn(function()
     while task.wait(0.1) do
@@ -1623,10 +1760,11 @@ task.spawn(function()
 end)
 
 _G.AutoChest = false
-
+local GetChest = false
 task.spawn(function()
     while task.wait(0.1) do
         if _G.AutoChest == true then
+            GetChest = true
             pcall(function()
                 local CharDis = Character:GetPivot().Position
                 local minDis, NearChest = math.huge, nil
@@ -1653,6 +1791,20 @@ task.spawn(function()
                     if Atacc then Atacc:Destroy() end
                 end
             end)
+        elseif GetChest == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            GetChest = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
         end
     end
 end)
@@ -1815,10 +1967,12 @@ local V1 = true
 local V2 = false
 local V3 = false
 local V4 = false
+local IsSaberG = false
 
 task.spawn(function()
     while task.wait(0.1) do
         if _G.AutoSaber == true then
+            IsSaberG = true
             pcall(function()
                 local Jungle = workspace.Map:FindFirstChild("Jungle")
                 local finalPart = Jungle and Jungle:FindFirstChild("Final") and Jungle.Final:FindFirstChild("Part")
@@ -1899,7 +2053,7 @@ task.spawn(function()
                                         sabere.HumanoidRootPart.Size = Vector3.new(50,50,50)
                                         sabere.Humanoid.WalkSpeed = 0
                                         repeat
-                                            task.wait(0.015)
+                                            task.wait(_G.FastAttack)
                                             EquipWeapon(SelectedWeapon)
                                             GetAttack()
                                             BusoEnabled()
@@ -1941,7 +2095,7 @@ task.spawn(function()
                                     saber.HumanoidRootPart.Size = Vector3.new(50,50,50)
                                     saber.Humanoid.WalkSpeed = 0
                                     repeat
-                                        task.wait(0.015)
+                                        task.wait(_G.FastAttack)
                                         EquipWeapon(SelectedWeapon)
                                         GetAttack()
                                         BusoEnabled()
@@ -1962,6 +2116,20 @@ task.spawn(function()
                     end
                 end
             end)
+        elseif IsSaberG == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsSaberG = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
         end
     end
 end)
@@ -2074,10 +2242,11 @@ end)
 
 
 _G.GetTFruit = false
-
+local GetFruitP = false
 task.spawn(function()
     while task.wait(0.1) do
         if _G.GetTFruit == true then
+            GetFruitP = true
             for _, fruit in pairs(game.workspace:GetChildren()) do
                 if string.find(fruit.Name, "Fruit") and fruit:IsA("Tool") then
                     local Handle = fruit:FindFirstChild("Handle")
@@ -2086,6 +2255,20 @@ task.spawn(function()
                         if tu then tu.Completed:Wait() end
                     end
                 end
+            end
+        elseif GetFruitP == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            GetFruitP = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
             end
         end
     end
@@ -2157,7 +2340,7 @@ task.spawn(function()
                             boss.Humanoid.WalkSpeed = 0
                             if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                             repeat
-                                task.wait(0.015)
+                                task.wait(_G.FastAttack)
                                 EquipWeapon(SelectedWeapon)
                                 GetAttack() 
                                 PlayerHUM.CFrame = boss.HumanoidRootPart.CFrame * DefaultPos
@@ -2224,7 +2407,7 @@ task.spawn(function()
                                 aia.Humanoid.WalkSpeed = 0
                                 if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                                 repeat
-                                    task.wait(0.015)
+                                    task.wait(_G.FastAttack)
                                     EquipWeapon(SelectedWeapon)
                                     GetAttack()
                                     local targetPos2 = aia.HumanoidRootPart.CFrame * DefaultPos
@@ -2253,7 +2436,7 @@ task.spawn(function()
                             ene.Humanoid.WalkSpeed = 0
                             if LocalPlayer.Character and not LocalPlayer.Character:FindFirstChild("HasBuso") then BusoEnabled() end
                             repeat
-                                task.wait(0.015)
+                                task.wait(_G.FastAttack)
                                 BringMob = true
                                 EquipWeapon(SelectedWeapon)
                                 GetAttack()
@@ -2449,32 +2632,37 @@ task.spawn(function()
     while task.wait(0.1) do
         if _G.AutoGetPole == true then
             IsAPole = true
-            if game.workspace.Enemies:FindFirstChild("Thunder God") then
-                for _, god in pairs(game.workspace.Enemies:GetChildren()) do
-                    if god:FindFirstChild("HumanoidRootPart") and god:FindFirstChild("Humanoid") and god.Humanoid.Health > 0 then
-                        if god.Name == "Thunder God" then
-                            local PosGD = god.HumanoidRootPart.CFrame * DefaultPos
-                            local tw = TweenToLocation(PosGD)
-                            if tw then tw.Completed:wait() end
-                            god.HumanoidRootPart.Size = Vector3.new(50,50,50)
-                            god.Humanoid.WalkSpeed = 0
-                            repeat
-                                task.wait(0.015)
-                                EquipWeapon(SelectedWeapon)
-                                BusoEnabled()
-                                GetAttack()
-                            until god.Humanoid.Health <= 0 or not god.Parent or _G.AutoGetPole == false
-                            local BLV = PlayerHUM:FindFirstChild("LBodyVel")
-                            local AT = PlayerHUM:FindFirstChild("Atacc")
-                            if BLV then BLV:Destroy() end
-                            if AT then AT:Destroy() end
+            pcall(function()
+                if game.workspace.Enemies:FindFirstChild("Thunder God") then
+                    for _, god in pairs(game.workspace.Enemies:GetChildren()) do
+                        if god:FindFirstChild("HumanoidRootPart") and god:FindFirstChild("Humanoid") and god.Humanoid.Health > 0 then
+                            if god.Name == "Thunder God" then
+                                local PosGD = god.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosGD)
+                                if tw then tw.Completed:wait() end
+                                god.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                god.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    if (PlayerHUM.Position - god.HumanoidRootPart.Position).Magnitude > 10 then
+                                        TweenToLocation(god.HumanoidRootPart.CFrame)
+                                    end
+                                until god.Humanoid.Health <= 0 or not god.Parent or _G.AutoGetPole == false
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                            end
                         end
                     end
+                else
+                    local t = TweenToLocation(CFrame.new(-7114.33, 5637.73, 304.69))
+                    if t then t.Completed:wait() end
                 end
-            else
-                local t = TweenToLocation(CFrame.new(-7114.33, 5637.73, 304.69))
-                if t then t.Completed:wait() end
-            end
+            end)
         elseif IsAPole == true then
             if CurrentTween then CurrentTween:Cancel() end
             UnNoclip()
@@ -2952,6 +3140,25 @@ local BringMobToggle = STab:Toggle({
         _G.BringMob = state
     end
 })
+
+local FastAttackToggle = STab:Toggle({
+    Title = "Enable Fast Attack",
+    Desc = "Bring mob", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "fastattack_toggle",
+    Callback = function(state)
+        fastattack = state
+        if fastattack == true then
+            _G.FastAttack = 0.05
+        else
+            _G.FastAttack = 0.15
+        end
+    end
+})
+
 
 
 
