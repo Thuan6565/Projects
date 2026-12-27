@@ -79,10 +79,26 @@ local Character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
 local PlayerHUM = Character:WaitForChild("HumanoidRootPart")
 local Humanoid = Character:WaitForChild("Humanoid")
 
+local Loops = {}
+
+local function StartLoop(fn)
+    table.insert(Loops, { fn = fn, thread = task.spawn(fn) })
+end
+
 LocalPlayer.CharacterAdded:Connect(function(newCharacter)
     Character = newCharacter
     PlayerHUM = newCharacter:WaitForChild("HumanoidRootPart")
     Humanoid = newCharacter:WaitForChild("Humanoid")
+    task.wait(1)
+
+    _G.StartTween = false
+    BringMob = false
+
+    for _, loop in ipairs(Loops) do
+        pcall(task.cancel, loop.thread)
+        loop.thread = task.spawn(loop.fn)
+    end
+    print("Da khoi dong lai", #Loops, "vong lap")
 end)
 
 local VirtualUser = game:GetService("VirtualUser")
@@ -1159,14 +1175,32 @@ RunService.Stepped:Connect(function()
     end
 end)
 
+local function IsAlive()
+    local char = LocalPlayer.Character
+    local hum = char and char:FindFirstChildOfClass("Humanoid")
+    local root = char and char:FindFirstChild("HumanoidRootPart")
+    return hum ~= nil and root ~= nil and hum.Health > 0 and root == PlayerHUM
+end
 
-print("Test 3")
+local function SafeTween(tween, root, duration)
+    local function Wait()
+        local start = os.clock()
+        while (tween.PlaybackState == Enum.PlaybackState.Playing or tween.PlaybackState == Enum.PlaybackState.Delayed)
+            and root.Parent and IsAlive() and os.clock() - start < duration + 1 do
+            task.wait()
+        end
+        if not IsAlive() then tween:Cancel() end
+    end
+    return { Completed = { Wait = Wait, wait = Wait } }
+end
+
 _G.StartTween = false
 _G.StopTween = false
 local TweenSpeed = 185
 local CurrentTween = nil
 
 local function TweenToLocation(pos)
+    if not IsAlive() then task.wait(0.5) return nil end
     _G.StopTween = false
     local PlayerHUMS = PlayerHUM
     local Speed = TweenSpeed
@@ -1215,7 +1249,7 @@ local function TweenToLocation(pos)
         end
     end)
 
-    return Tween
+    return SafeTween(Tween, PlayerHUMS, TweenInfos.Time)
 end
 
 local function StopTween()
@@ -1550,7 +1584,7 @@ local function AttackGift()
 end
 
 
-task.spawn(function()
+StartLoop(function()
     while task.wait() do
         if SelectedWeapon == "Melee" then
             for _, we in pairs(LocalPlayer.Backpack:GetChildren()) do
@@ -1585,8 +1619,7 @@ end)
 
 
 local WasFarming = false
-print("Test 6")
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoLevel == true then
             WasFarming = true
@@ -1630,7 +1663,7 @@ task.spawn(function()
                                     end
                                     FarmPos = enemy.HumanoidRootPart.CFrame
                                     MonName = enemy.Name
-                                until _G.AutoLevel == false or not enemy.Parent or enemy.Humanoid.Health <= 0 or not QuestWin.Parent
+                                until _G.AutoLevel == false or not enemy.Parent or enemy.Humanoid.Health <= 0 or not QuestWin.Parent or not IsAlive()
                                 BringMob = false
                                 local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                                 local AT = PlayerHUM:FindFirstChild("Atacc")
@@ -1681,7 +1714,7 @@ _G.AutoFarmNearest = false
 local Dissss = Distancesss
 local Distancesss 
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoFarmNearest == true then
             pcall(function()
@@ -1719,7 +1752,7 @@ task.spawn(function()
                         end
                         FarmPos = nearestEnemy.HumanoidRootPart.CFrame
                         MonName = nearestEnemy.Name
-                    until _G.AutoFarmNearest == false or not nearestEnemy.Parent or nearestEnemy.Humanoid.Health <= 0 or (PlayerHUM.Position - nearestEnemy.HumanoidRootPart.Position).Magnitude > (Dissss or 5500)
+                    until _G.AutoFarmNearest == false or not nearestEnemy.Parent or nearestEnemy.Humanoid.Health <= 0 or (PlayerHUM.Position - nearestEnemy.HumanoidRootPart.Position).Magnitude > (Dissss or 5500) or not IsAlive()
                     local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                     local AT = PlayerHUM:FindFirstChild("Atacc")
                     if BLV then BLV:Destroy() end
@@ -1733,7 +1766,7 @@ end)
 
 _G.BringMob = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.BringMob == true and BringMob == true then
             pcall(function()
@@ -1761,7 +1794,7 @@ end)
 
 _G.AutoChest = false
 local GetChest = false
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoChest == true then
             GetChest = true
@@ -1884,7 +1917,7 @@ end
 
 
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.5) do
         if (_G.ESPPlayer == true) then
             local Color = nil
@@ -1969,7 +2002,7 @@ local V3 = false
 local V4 = false
 local IsSaberG = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoSaber == true then
             IsSaberG = true
@@ -2059,7 +2092,7 @@ task.spawn(function()
                                             BusoEnabled()
                                             PlayerHUM.CFrame = sabere.HumanoidRootPart.CFrame * DefaultPos
                                             BringMob = false
-                                        until _G.AutoSaber == false or sabere.Humanoid.Health <= 0 or not sabere.Parent
+                                        until _G.AutoSaber == false or sabere.Humanoid.Health <= 0 or not sabere.Parent or not IsAlive()
                                         local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                                         local AT = PlayerHUM:FindFirstChild("Atacc")
                                         if BLV then BLV:Destroy() end
@@ -2101,7 +2134,7 @@ task.spawn(function()
                                         BusoEnabled()
                                         PlayerHUM.CFrame = saber.HumanoidRootPart.CFrame * DefaultPos
                                         BringMob = false
-                                    until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent
+                                    until _G.AutoSaber == false or saber.Humanoid.Health <= 0 or not saber.Parent or not IsAlive()
                                     local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                                     local AT = PlayerHUM:FindFirstChild("Atacc")
                                     if BLV then BLV:Destroy() end
@@ -2156,7 +2189,7 @@ local function AttackIceAdmiral()
                 EquipWeapon(SelectedWeapon)
                 GetAttack()
                 PlayerHUM.CFrame = icea.HumanoidRootPart.CFrame * DefaultPos
-            until icea.Humanoid.Health <= 0 or not _G.AutoSea2 or not icea.Parent
+            until icea.Humanoid.Health <= 0 or not _G.AutoSea2 or not icea.Parent or not IsAlive()
             local BLV = PlayerHUM:FindFirstChild("LBodyVel")
             local AT = PlayerHUM:FindFirstChild("Atacc")
             if BLV then BLV:Destroy() end
@@ -2170,8 +2203,7 @@ local function AttackIceAdmiral()
 end
 
 
-
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoSea2 == true then
             local PLevel = LocalPlayer.Data.Level.Value
@@ -2220,7 +2252,7 @@ local FruitChip = {
 
 _G.AutoStartRaid = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoStartRaid == true then
             pcall(function()
@@ -2243,7 +2275,7 @@ end)
 
 _G.GetTFruit = false
 local GetFruitP = false
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.GetTFruit == true then
             GetFruitP = true
@@ -2323,7 +2355,7 @@ _G.AutoSBoss = false
 
 local WasBossFarming = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.2) do 
         if _G.AutoSBoss == true then
             WasBossFarming = true
@@ -2345,7 +2377,7 @@ task.spawn(function()
                                 GetAttack() 
                                 PlayerHUM.CFrame = boss.HumanoidRootPart.CFrame * DefaultPos
                                 sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
-                            until boss.Humanoid.Health <= 0 or not boss.Parent or _G.AutoSBoss == false 
+                            until boss.Humanoid.Health <= 0 or not boss.Parent or _G.AutoSBoss == false or not IsAlive()
                             local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                             local AT = PlayerHUM:FindFirstChild("Atacc")
                             if BLV then BLV:Destroy() end
@@ -2387,7 +2419,7 @@ end
 
 _G.AutoRengoku = false
 local IsRengokuOn = false
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoRengoku == true then
             IsRengokuOn = true
@@ -2414,7 +2446,7 @@ task.spawn(function()
                                     if (PlayerHUM.Position - targetPos2.Position).Magnitude > 10 then
                                        TweenToLocation(targetPos2)
                                     end
-                                until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not aia.Parent or aia.Humanoid.Health <= 0 or _G.AutoRengoku == false
+                                until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not aia.Parent or aia.Humanoid.Health <= 0 or _G.AutoRengoku == false or not IsAlive()
                                 local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                                 local AT = PlayerHUM:FindFirstChild("Atacc")
                                 if BLV then BLV:Destroy() end
@@ -2446,7 +2478,7 @@ task.spawn(function()
                                 end
                                 FarmPos = ene.HumanoidRootPart.CFrame
                                 MonName = ene.Name
-                            until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not ene.Parent or ene.Humanoid.Health <= 0 or _G.AutoRengoku == false or game.Workspace.Enemies:FindFirstChild("Awakened Ice Admiral")
+                            until LocalPlayer.Backpack:FindFirstChild("Hidden Key") or not ene.Parent or ene.Humanoid.Health <= 0 or _G.AutoRengoku == false or game.Workspace.Enemies:FindFirstChild("Awakened Ice Admiral") or not IsAlive()
                             local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                             local AT = PlayerHUM:FindFirstChild("Atacc")
                             if BLV then BLV:Destroy() end
@@ -2483,7 +2515,7 @@ end)
 _G.AutoCollectGiftB = false
 local IsACGBon = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoCollectGiftB == true then
             IsACGBon = true
@@ -2512,7 +2544,7 @@ task.spawn(function()
                         if tool then
                             CombatController:Attack(tool)
                         end
-                    until not nearPart.Parent or not nearPart:IsDescendantOf(workspace) or not _G.AutoCollectGiftB
+                    until not nearPart.Parent or not nearPart:IsDescendantOf(workspace) or not _G.AutoCollectGiftB or not IsAlive()
                 end
             end)
         elseif IsACGBon == true then
@@ -2587,7 +2619,7 @@ local function FindCountdown()
     return nil
 end
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoFruitGift == true then
             local CountDown = FindCountdown()
@@ -2613,7 +2645,7 @@ end)
 
 local SavedCFrame = DefaultPos
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.2) do
         local etool = GetEquipedTool()
         local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
@@ -2628,7 +2660,7 @@ end)
 _G.AutoGetPole = false
 local IsAPole = false
 
-task.spawn(function()
+StartLoop(function()
     while task.wait(0.1) do
         if _G.AutoGetPole == true then
             IsAPole = true
@@ -2650,7 +2682,7 @@ task.spawn(function()
                                     if (PlayerHUM.Position - god.HumanoidRootPart.Position).Magnitude > 10 then
                                         TweenToLocation(god.HumanoidRootPart.CFrame)
                                     end
-                                until god.Humanoid.Health <= 0 or not god.Parent or _G.AutoGetPole == false
+                                until god.Humanoid.Health <= 0 or not god.Parent or _G.AutoGetPole == false or not IsAlive()
                                 local BLV = PlayerHUM:FindFirstChild("LBodyVel")
                                 local AT = PlayerHUM:FindFirstChild("Atacc")
                                 if BLV then BLV:Destroy() end
