@@ -53,6 +53,10 @@ local SHTab = Window:Tab({
     Icon = "store",
 })
 
+local TPTab = Window:Tab({
+    Title = "Teleport Tab",
+    Icon = "store",
+})
 
 
 local ETab = Window:Tab({
@@ -111,6 +115,7 @@ local SelectWeapon
 local SelectChip
 local SelectBoss
 local SelectArt
+local SelectIsland
 
 local Flags = require(ReplicatedStorage.Modules.Flags)
 local Global = require(ReplicatedStorage.Global)
@@ -135,7 +140,7 @@ local IsMobile = UserInputService.TouchEnabled and not UserInputService.Keyboard
 
 local IsFruit = false
 local DefaultPos = CFrame.new(0,20,0)
-local FruitPos = CFrame.new(0,3,2)
+local FruitPos = CFrame.new(0,3,4)
 
 _G.AutoLevel = false
 _G.FastAttack = 0.015
@@ -1257,6 +1262,17 @@ local function StopTween()
     task.wait()
     _G.StartTween = false
 end
+
+local function EquipToolWithName(name)
+    local Char = LocalPlayer.Character
+    local Hum = Char:FindFirstChildOfClass("Humanoid")
+
+    if Char:FindFirstChild(name) or LocalPlayer.Backpack:FindFirstChild(name) then
+        local tool = LocalPlayer.Backpack:FindFirstChild(name)
+        Hum:EquipTool(tool)
+    end
+end
+
 local function EquipWeapon(tooltip)
 	local char = LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -1477,20 +1493,14 @@ SyncFruitSwitch()
 			)
 			local flatDir = diff.Magnitude > 0 and diff.Unit or rootChar.CFrame.LookVector
 
-			local fired = false
 			for _, rf in ipairs(tapRemotes) do
-				local ok, res = pcall(function()
-					return rf:InvokeServer("TAP", flatDir, 1)
+				task.spawn(function()
+					pcall(function()
+						rf:InvokeServer("TAP", flatDir, 1)
+					end)
 				end)
-				if ok and res ~= nil and res ~= false then
-	                fired = true
-	                break
-                end
 			end
-
-			if fired then
-				return
-			end
+			return
 		end
 
 		pcall(function()
@@ -1620,7 +1630,7 @@ end)
 
 local WasFarming = false
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoLevel == true then
             WasFarming = true
             pcall(function()
@@ -1651,7 +1661,7 @@ StartLoop(function()
                                 enemy.HumanoidRootPart.Size = Vector3.new(50,50,50)
                                 HaveEnemy = true
                                 repeat
-                                    task.wait(0.1)
+                                    task.wait(_G.FastAttack)
                                     EquipWeapon(SelectedWeapon)
                                     PlayerHUM.CFrame = enemy.HumanoidRootPart.CFrame * DefaultPos
                                     GetAttack()
@@ -1715,7 +1725,7 @@ local Dissss = Distancesss
 local Distancesss 
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoFarmNearest == true then
             pcall(function()
                 local nearestEnemy = nil
@@ -1740,7 +1750,7 @@ StartLoop(function()
                     nearestEnemy.Humanoid.WalkSpeed = 0
                     nearestEnemy.HumanoidRootPart.Size = Vector3.new(50, 50, 50)
                     repeat
-                        task.wait(0.1)
+                        task.wait(_G.FastAttack)
                         EquipWeapon(SelectedWeapon)
                         PlayerHUM.CFrame = nearestEnemy.HumanoidRootPart.CFrame * DefaultPos
                         GetAttack()
@@ -1767,7 +1777,7 @@ end)
 _G.BringMob = false
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.BringMob == true and BringMob == true then
             pcall(function()
                 sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
@@ -2003,53 +2013,43 @@ local V4 = false
 local IsSaberG = false
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoSaber == true then
             IsSaberG = true
             pcall(function()
                 local Jungle = workspace.Map:FindFirstChild("Jungle")
                 local finalPart = Jungle and Jungle:FindFirstChild("Final") and Jungle.Final:FindFirstChild("Part")
 
-                if (finalPart and finalPart.CanCollide == false) or workspace.Enemies:FindFirstChild("Saber Expert") then
+                if finalPart and finalPart.CanCollide == false then
                     V1 = false; V2 = false; V3 = false; V4 = true
                 elseif not V3 and not V4 then
-                    if Jungle and Jungle.QuestPlates.Door.Transparency == 0 then
-                        V1 = true; V2 = false
-                    else
-                        V1 = false; V2 = true
+                    local plates = Jungle and Jungle:FindFirstChild("QuestPlates")
+                    local door = plates and plates:FindFirstChild("Door")
+                    if door then
+                        V1 = door.Transparency == 0
+                        V2 = not V1
+                    elseif not V2 then
+                        V1 = true 
                     end
                 end
 
                 if not V4 then
-                    if (V1 == true and game:GetService("Workspace").Map.Jungle.QuestPlates.Door.Transparency == 0) then 
-                        if (Vector3.new(-1658.34, 56.48, 152.14) - PlayerHUM.Position).Magnitude < 5000 then
-                            local P1 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate1.Button.CFrame
-                            local P2 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate2.Button.CFrame
-                            local P3 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate3.Button.CFrame
-                            local P4 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate4.Button.CFrame
-                            local P5 = game:GetService("Workspace").Map.Jungle.QuestPlates.Plate5.Button.CFrame
-
-                            local tween1 = TweenToLocation(P1)
-                            task.wait(5)
-                            local tween2 = TweenToLocation(P2)
-                            task.wait(5)
-                            local tween3 = TweenToLocation(P3)
-                            task.wait(5)
-                            local tween4 = TweenToLocation(P4)
-                            task.wait(5)
-                            local tween5 = TweenToLocation(P5)
-                            
-                            if not game:GetService("Workspace").Map:FindFirstChild("Desert") then 
-                                local st = TweenToLocation(CFrame.new(1146.44, 2.97, 4376.18))
-                                if st then st.Completed:Wait() end
-                            end
-                            V2 = true
-                            V1 = false
-                        else
-                            V2 = true
-                            V1 = false
+                    if V1 == true then
+                        local plates = Jungle and Jungle:FindFirstChild("QuestPlates")
+                        if not plates then
                             local t = TweenToLocation(CFrame.new(-1658.34, 56.48, 152.14))
-							if t then t.Completed:Wait() end
+                            if t then t.Completed:Wait() end
+                        else
+                            for i = 1, 5 do
+                                if not _G.AutoSaber or not IsAlive() then break end
+                                local plate = plates:FindFirstChild("Plate" .. i)
+                                local button = plate and plate:FindFirstChild("Button")
+                                if button then
+                                local t = TweenToLocation(button.CFrame)
+                                if t then t.Completed:Wait() end
+                                task.wait(1)
+                                end
+                            end
                         end
                     elseif V2 == true then
                         local Desert = workspace.Map:FindFirstChild("Desert")
@@ -2057,7 +2057,7 @@ StartLoop(function()
                             V2 = false
                             V3 = true
                         elseif LocalPlayer.Backpack:FindFirstChild("Torch") or Character:FindFirstChild("Torch") then
-                            EquipWeapon("Torch")
+                            EquipToolWithName("Torch")
                             local tss = TweenToLocation(CFrame.new(1121.81, 0.07, 4389.57))
                             if tss then tss.Completed:Wait() end
                         else
@@ -2067,7 +2067,7 @@ StartLoop(function()
                     elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "SickMan") ~= 0) then
                         CommFEvent:InvokeServer("ProQuestProgress", "GetCup")
                         task.wait(1)
-                        EquipWeapon("Cup")
+                        EquipToolWithName("Cup")
                         task.wait(1)
                         CommFEvent:InvokeServer("ProQuestProgress", "FillCup", Character:FindFirstChild("Cup"))
                         task.wait(0.3)
@@ -2108,7 +2108,7 @@ StartLoop(function()
                     elseif (V3 == true) and (CommFEvent:InvokeServer("ProQuestProgress", "RichSon") == 1) then
                         CommFEvent:InvokeServer("ProQuestProgress", "RichSon")
                         task.wait(1)
-                        EquipWeapon("Relic")
+                        EquipToolWithName("Relic")
                         task.wait(1)
                         local tr = TweenToLocation(CFrame.new(-1498.39, 43.15, 15.21))
                         if tr then tr.Completed:Wait() end
@@ -2204,7 +2204,7 @@ end
 
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoSea2 == true then
             local PLevel = LocalPlayer.Data.Level.Value
             local IceMap = workspace.Map:FindFirstChild("Ice")
@@ -2253,7 +2253,7 @@ local FruitChip = {
 _G.AutoStartRaid = false
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoStartRaid == true then
             pcall(function()
                 if LocalPlayer.PlayerGui:FindFirstChild("Main"):FindFirstChild("Timer").Visible == false then
@@ -2420,7 +2420,7 @@ end
 _G.AutoRengoku = false
 local IsRengokuOn = false
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoRengoku == true then
             IsRengokuOn = true
             pcall(function()
@@ -2516,7 +2516,7 @@ _G.AutoCollectGiftB = false
 local IsACGBon = false
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoCollectGiftB == true then
             IsACGBon = true
             pcall(function()
@@ -2661,7 +2661,7 @@ _G.AutoGetPole = false
 local IsAPole = false
 
 StartLoop(function()
-    while task.wait(0.1) do
+    while task.wait(_G.FastAttack) do
         if _G.AutoGetPole == true then
             IsAPole = true
             pcall(function()
@@ -2712,6 +2712,230 @@ StartLoop(function()
         end
     end
 end)
+
+_G.AutoTheSaw = false
+local IsAutoSaw = false
+
+StartLoop(function()
+    while task.wait(_G.FastAttack) do
+        if _G.AutoTheSaw == true then
+            IsAutoSaw = true
+            pcall(function()
+                if game.Workspace.Enemies:FindFirstChild("The Saw") then
+                    for _, saw in pairs(game.workspace.Enemies:GetChildren()) do
+                        if saw:FindFirstChild("HumanoidRootPart") and saw:FindFirstChild("Humanoid") and saw.Humanoid.Health > 0 then
+                            if saw.Name == "The Saw" then
+                                local PosSAW = saw.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosSAW)
+                                if tw then tw.Completed:Wait() end
+                                saw.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                saw.Humanoid.WalkSpeed = 0
+                                repeat 
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    local targetPos = saw.HumanoidRootPart.CFrame * DefaultPos
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
+                                until saw.Humanoid.Health <= 0 or not saw.Parent or _G.AutoTheSaw == false or not IsAlive()
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                            end
+                        end
+                    end
+                else
+                    local tr = TweenToLocation(CFrame.new(-750.33, 5.02, 1553.57))
+                    if tr then tr.Completed:Wait() end
+                end
+            end)
+        elseif IsAutoSaw == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsAutoSaw = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
+
+_G.AutoBazoka = false
+local IsBazokaG = false
+
+StartLoop(function()
+    while task.wait(_G.FastAttack) do
+        if _G.AutoBazoka == true then
+            IsBazokaG = true
+            pcall(function()
+                if game.workspace.Enemies:FindFirstChild("Wysper") then
+                    for _, wys in pairs(game.workspace.Enemies:GetChildren()) do
+                        if wys:FindFirstChild("HumanoidRootPart") and wys:FindFirstChild("Humanoid") and wys.Humanoid.Health > 0 then
+                            if wys.Name == "Wysper" then
+                                local PosWYS = wys.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosWYS)
+                                if tw then tw.Completed:Wait() end
+                                wys.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                wys.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    local targetPos = saw.HumanoidRootPart.CFrame * DefaultPos
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
+                                until _G.AutoBazoka == false or wys.Humanoid.Health <= 0 or not wys.Parent or not IsAlive()
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end
+                            end
+                        end
+                    end
+                else
+                    local tws = TweenToLocation(CFrame.new(-6134.04, 5512.01, 1892.72))
+                    if tws then tws.Completed:Wait() end
+                end
+            end)
+        elseif IsBazokaG == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsBazokaG = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
+
+_G.AutoWardenSword = false
+local IsAWS = false
+
+StartLoop(function()
+    while task.wait(_G.FastAttack) do
+        if _G.AutoWardenSword == true then
+            IsAWS = true
+            pcall(function()
+                if game.workspace.Enemies:FindFirstChild("Warden") then
+                    for _, enemy in pairs(game.workspace.Enemies:GetChildren()) do
+                        if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                            if enemy.Name == "Warden" then
+                                local PosCW = enemy.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosCW)
+                                if tw then tw.Completed:Wait() end
+                                enemy.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                enemy.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    local targetPos = enemy.HumanoidRootPart.CFrame * DefaultPos
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
+                                until _G.AutoWardenSword == false or enemy.Humanoid.Health <= 0 or not enemy.Parent or not IsAlive()
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end    
+                            end
+                        end
+                    end
+                else
+                    local tww = TweenToLocation(CFrame.new(5561.54, 10.35, 732.06))
+                    if tww then tww.Completed:Wait() end
+                end
+            end)
+        elseif IsAWS == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsAWS = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
+
+if Sea1 then
+    AreaList = {
+        "Jungle",
+        "Buggy",
+        "Desert",
+        "Snow",
+        "Marine",
+        "Sky",
+        "Prison",
+        "Colosseum",
+        "Magma",
+        "Fishman",
+        "Sky Island",
+        "Fountain"
+    }
+elseif Sea2 then
+    AreaList = {
+        "Area 1",
+        "Area 2",
+        "Zombie",
+        "Marine",
+        "Snow Mountain",
+        "Ice fire",
+        "Ship",
+        "Frost",
+        "Forgotten"
+    }
+elseif Sea3 then
+    AreaList = {
+        "Pirate Port",
+        "Amazon",
+        "Marine Tree",
+        "Deep Forest",
+        "Haunted Castle",
+        "Nut Island",
+        "Ice Cream Island",
+        "Cake Island",
+        "Choco Island",
+        "Candy Island",
+        "Tiki Outpost"
+    }
+end
+
+local function TweenDel(pos)
+    local Pos = pos
+    local Tween = TweenToLocation(Pos)
+    if Tween then Tween.Completed:Wait() end
+    local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+    local AT = PlayerHUM:FindFirstChild("Atacc")
+    if BLV then BLV:Destroy() end
+    if AT then AT:Destroy() end    
+end
 ----------------------------------------------------------------------------------------------------
 ------------------------------------------UI--------------------------------------------------------
 
@@ -3112,6 +3336,19 @@ local AutoRengokuToggle = ItemsSection:Toggle({
     end
 })
 
+local AutoSawToggle = ItemsSection:Toggle({
+    Title = "Auto Shark Saw",
+    Desc = "Auto get Shark Saw (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autosharksaw_toggle",
+    Callback = function(state)
+        _G.AutoTheSaw = state
+    end
+})
+
 local AutoPoleToggle = ItemsSection:Toggle({
     Title = "Auto Pole",
     Desc = "Auto get Pole (sea 1)", 
@@ -3124,6 +3361,34 @@ local AutoPoleToggle = ItemsSection:Toggle({
         _G.AutoGetPole = state
     end
 })
+
+local AutoWardenSwordToggle = ItemsSection:Toggle({
+    Title = "Auto Warden's Sword",
+    Desc = "Auto get Warden's Sword (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autowardensword_toggle",
+    Callback = function(state)
+        _G.AutoWardenSword = state
+    end
+})
+
+
+local AutoBazokaToggle = ItemsSection:Toggle({
+    Title = "Auto Bazoka",
+    Desc = "Auto get Bazoka (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autobazoka_toggle",
+    Callback = function(state)
+        _G.AutoBazoka = state
+    end
+})
+
 
 
 
@@ -3160,6 +3425,128 @@ local AutoCollectGiftT = ETab:Toggle({
 
 
 
+local AreaDropdown = TPTab:Dropdown({
+    Title = "Select Island",
+    Desc = "",
+    Values = AreaList,
+    Value = AreaList[1],
+    Multi = false,
+    Locked = false,
+    Flag = "slcisland_dropdown",
+    Callback = function(selected)
+        SelectIsland = selected
+    end
+})
+
+local TeleportToIsland = TPTab:Button({
+    Title = "Teleport To Island",
+    Callback = function()
+        if (SelectIsland == "Marine") then
+            TweenDel(CFrame.new(-2563.56, 6.00, 2064.98))
+        elseif (SelectIsland == "Middle Town") then
+            TweenDel(CFrame.new(-681.07, 9.12, 1686.17));
+        elseif (SelectIsland == "Jungle") then
+            TweenDel(CFrame.new(-1569.19, 30.50, 157.38));
+        elseif (SelectIsland == "Pirate Village") then
+            TweenDel(CFrame.new(- 1181.3093261719, 4.7514905929565, 3803.5456542969));
+        elseif (SelectIsland == "Desert") then
+            TweenDel(CFrame.new(944.15789794922, 20.919729232788, 4373.3002929688));
+        elseif (SelectIsland == "Snow Island") then
+            TweenDel(CFrame.new(1347.8067626953, 104.66806030273, - 1319.7370605469));
+        elseif (SelectIsland == "MarineFord") then
+            TweenDel(CFrame.new(- 4914.8212890625, 50.963626861572, 4281.0278320313));
+        elseif (SelectIsland == "Colosseum") then
+            TweenDel(CFrame.new(- 1427.6203613281, 7.2881078720093, - 2792.7722167969));
+        elseif (SelectIsland == "Sky Island 1") then
+            TweenDel(CFrame.new(- 4869.1025390625, 733.46051025391, - 2667.0180664063));
+        elseif (SelectIsland == "Sky Island 2") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 4607.82275, 872.54248, - 1667.55688));
+        elseif (SelectIsland == "Sky Island 3") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 7894.6176757813, 5547.1416015625, - 380.29119873047));
+        elseif (SelectIsland == "Prison") then
+            TweenDel(CFrame.new(4875.330078125, 5.6519818305969, 734.85021972656));
+        elseif (SelectIsland == "Magma Village") then
+            TweenDel(CFrame.new(- 5247.7163085938, 12.883934020996, 8504.96875));
+        elseif (SelectIsland == "Under Water Island") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(61163.8515625, 11.6796875, 1819.7841796875));
+        elseif (SelectIsland == "Fountain City") then
+            TweenDel(CFrame.new(5127.1284179688, 59.501365661621, 4105.4458007813));
+        elseif (SelectIsland == "Shank Room") then
+            TweenDel(CFrame.new(- 1442.16553, 29.8788261, - 28.3547478));
+        elseif (SelectIsland == "Mob Island") then
+            TweenDel(CFrame.new(- 2850.20068, 7.39224768, 5354.99268));
+        elseif (SelectIsland == "The Cafe") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 281.93707275390625, 306.130615234375, 609.280029296875));
+            wait();
+            TweenDel(CFrame.new(- 380.47927856445, 77.220390319824, 255.82550048828));
+        elseif (SelectIsland == "Frist Spot") then
+            TweenDel(CFrame.new(- 11.311455726624, 29.276733398438, 2771.5224609375));
+        elseif (SelectIsland == "Dark Area") then
+            TweenDel(CFrame.new(3780.0302734375, 22.652164459229, - 3498.5859375));
+        elseif (SelectIsland == "Flamingo Mansion") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 281.93707275390625, 306.130615234375, 609.280029296875));
+        elseif (SelectIsland == "Flamingo Room") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(2284.912109375, 15.152034759521484, 905.48291015625));
+        elseif (SelectIsland == "Green Zone") then
+            TweenDel(CFrame.new(- 2448.5300292969, 73.016105651855, - 3210.6306152344));
+        elseif (SelectIsland == "Factory") then
+            TweenDel(CFrame.new(424.12698364258, 211.16171264648, - 427.54049682617));
+        elseif (SelectIsland == "Colossuim") then
+            TweenDel(CFrame.new(- 1503.6224365234, 219.7956237793, 1369.3101806641));
+        elseif (SelectIsland == "Zombie Island") then
+            TweenDel(CFrame.new(- 5622.033203125, 492.19604492188, - 781.78552246094));
+        elseif (SelectIsland == "Two Snow Mountain") then
+            TweenDel(CFrame.new(753.14288330078, 408.23559570313, - 5274.6147460938));
+        elseif (SelectIsland == "Punk Hazard") then
+            TweenDel(CFrame.new(- 6127.654296875, 15.951762199402, - 5040.2861328125));
+        elseif (SelectIsland == "Cursed Ship") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(923.40197753906, 125.05712890625, 32885.875));
+        elseif (SelectIsland == "Ice Castle") then
+            TweenDel(CFrame.new(6148.4116210938, 294.38687133789, - 6741.1166992188));
+        elseif (SelectIsland == "Forgotten Island") then
+            TweenDel(CFrame.new(- 3032.7641601563, 317.89672851563, - 10075.373046875));
+        elseif (SelectIsland == "Ussop Island") then
+            TweenDel(CFrame.new(4816.8618164063, 8.4599885940552, 2863.8195800781));
+        elseif (SelectIsland == "Mini Sky Island") then
+            TweenDel(CFrame.new(- 288.74060058594, 49326.31640625, - 35248.59375));
+        elseif (SelectIsland == "Great Tree") then
+            TweenDel(CFrame.new(2681.2736816406, 1682.8092041016, - 7190.9853515625));
+        elseif (SelectIsland == "Castle On The Sea") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 5075.50927734375, 314.5155029296875, - 3150.0224609375));
+        elseif (SelectIsland == "MiniSky") then
+            TweenDel(CFrame.new(- 260.65557861328, 49325.8046875, - 35253.5703125));
+        elseif (SelectIsland == "Port Town") then
+            TweenDel(CFrame.new(- 290.7376708984375, 6.729952812194824, 5343.5537109375));
+        elseif (SelectIsland == "Hydra Island") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(5661.5322265625, 1013.0907592773438, - 334.9649963378906));
+        elseif (SelectIsland == "Floating Turtle") then
+            TweenDel(CFrame.new(- 13274.528320313, 531.82073974609, - 7579.22265625));
+        elseif (SelectIsland == "Mansion") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 12468.5380859375, 375.0094299316406, - 7554.62548828125));
+        elseif (SelectIsland == "Castle On The Sea") then
+            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 5075.50927734375, 314.5155029296875, - 3150.0224609375));
+        elseif (SelectIsland == "Haunted Castle") then
+            TweenDel(CFrame.new(- 9515.3720703125, 164.00624084473, 5786.0610351562));
+        elseif (SelectIsland == "Ice Cream Island") then
+            TweenDel(CFrame.new(- 902.56817626953, 79.93204498291, - 10988.84765625));
+        elseif (SelectIsland == "Peanut Island") then
+            TweenDel(CFrame.new(- 2062.7475585938, 50.473892211914, - 10232.568359375));
+        elseif (SelectIsland == "Cake Island") then
+            TweenDel(CFrame.new(- 1884.7747802734375, 19.327526092529297, - 11666.8974609375));
+        elseif (SelectIsland == "Cocoa Island") then
+            TweenDel(CFrame.new(87.94276428222656, 73.55451202392578, - 12319.46484375));
+        elseif (SelectIsland == "Candy Island") then
+            TweenDel(CFrame.new(- 1014.4241943359375, 149.11068725585938, - 14555.962890625));
+        elseif (SelectIsland == "Tiki Outpost") then
+            TweenDel(CFrame.new(- 16542.447265625, 55.68632888793945, 1044.41650390625));
+        end
+    end
+})
+
+
+
+
+
 local BringMobToggle = STab:Toggle({
     Title = "Enable Bring Mob",
     Desc = "Bring mob", 
@@ -3175,7 +3562,7 @@ local BringMobToggle = STab:Toggle({
 
 local FastAttackToggle = STab:Toggle({
     Title = "Enable Fast Attack",
-    Desc = "Bring mob", 
+    Desc = "Farm Fast Attack", 
     Icon = "power", 
     Value = false, 
     Type = "Toggle",
