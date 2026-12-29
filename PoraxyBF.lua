@@ -2887,17 +2887,17 @@ end)
 if Sea1 then
     AreaList = {
         "Jungle",
-        "Buggy",
-        "Desert",
-        "Snow",
         "Marine",
-        "Sky",
+        "Desert",
+        "Snow Island",
+        "MarineFord",
         "Prison",
         "Colosseum",
-        "Magma",
-        "Fishman",
-        "Sky Island",
-        "Fountain"
+        "Magma Village",
+        "Under Water Island",
+        "Sky Island 1",
+        "Sky Area 2",
+        "Fountain City"
     }
 elseif Sea2 then
     AreaList = {
@@ -2931,6 +2931,7 @@ local function TweenDel(pos)
     local Pos = pos
     local Tween = TweenToLocation(Pos)
     if Tween then Tween.Completed:Wait() end
+    UnNoclip()
     local BLV = PlayerHUM:FindFirstChild("LBodyVel")
     local AT = PlayerHUM:FindFirstChild("Atacc")
     if BLV then BLV:Destroy() end
@@ -3568,6 +3569,85 @@ local BuyBusoB = MiscSection:Button({
     end
 })
 
+local CutlassB = ItemsSection:Button({
+    Title = "Buy Cutlass",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Cutlass")
+    end
+})
+
+local BuyBusoB = ItemsSection:Button({
+    Title = "Buy Ken",
+    Callback = function()
+        CommFEvent:InvokeServer("KenTalk", "Buy")
+    end
+})
+
+local KatanaB = ItemsSection:Button({
+    Title = "Buy Katana",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Katana")
+    end
+})
+
+local IMaceB = ItemsSection:Button({
+    Title = "Buy Iron Mace",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Iron Mace")
+    end
+})
+
+local DKanataB = ItemsSection:Button({
+    Title = "Buy Duel katana",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Duel Katana")
+    end
+})
+
+local TKanataB = ItemsSection:Button({
+    Title = "Buy Triple Katana",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Triple Katana")
+    end
+})
+
+local PipeB = ItemsSection:Button({
+    Title = "Buy Pipe",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Pipe")
+    end
+})
+
+local DHBB = ItemsSection:Button({
+    Title = "Buy Dual-Headed Blade",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Dual-Headed Blade")
+    end
+})
+
+local BisentoB = ItemsSection:Button({
+    Title = "Buy Bisento",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Bisento")
+    end
+})
+
+local SoulCaneB = ItemsSection:Button({
+    Title = "Buy Soul Cane",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyItem", "Soul Cane")
+    end
+})
+
+local SS = ItemsSection:Button({
+    Title = "Buy Pole V2",
+    Callback = function()
+        CommFEvent:InvokeServer("ThunderGodTalk")
+    end
+})
+
+
+
 
 
 local GetFruitTWT = FTab:Toggle({
@@ -3626,29 +3706,30 @@ local TeleportToIsland = TPTab:Button({
         elseif (SelectIsland == "Jungle") then
             TweenDel(CFrame.new(-1569.19, 30.50, 157.38));
         elseif (SelectIsland == "Pirate Village") then
-            TweenDel(CFrame.new(- 1181.3093261719, 4.7514905929565, 3803.5456542969));
+            TweenDel(CFrame.new(-1134.22, 0.37, 3721.79));
         elseif (SelectIsland == "Desert") then
-            TweenDel(CFrame.new(944.15789794922, 20.919729232788, 4373.3002929688));
+            TweenDel(CFrame.new(852.12, 2.04, 4123.03));
         elseif (SelectIsland == "Snow Island") then
-            TweenDel(CFrame.new(1347.8067626953, 104.66806030273, - 1319.7370605469));
+            TweenDel(CFrame.new(1077.42, 6.90, -1088.52));
         elseif (SelectIsland == "MarineFord") then
-            TweenDel(CFrame.new(- 4914.8212890625, 50.963626861572, 4281.0278320313));
+            TweenDel(CFrame.new(-4545.67, 5.34, 4100.62));
         elseif (SelectIsland == "Colosseum") then
-            TweenDel(CFrame.new(- 1427.6203613281, 7.2881078720093, - 2792.7722167969));
+            TweenDel(CFrame.new(-1213.83, 12.36, -2642.36));
         elseif (SelectIsland == "Sky Island 1") then
-            TweenDel(CFrame.new(- 4869.1025390625, 733.46051025391, - 2667.0180664063));
-        elseif (SelectIsland == "Sky Island 2") then
-            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 4607.82275, 872.54248, - 1667.55688));
-        elseif (SelectIsland == "Sky Island 3") then
-            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(- 7894.6176757813, 5547.1416015625, - 380.29119873047));
+            TweenDel(CFrame.new(-4658.16, 4.20, -559.94));
+        elseif (SelectIsland == "Sky Area 2") then
+            TweenDel(CFrame.new(-5997.52, 5493.77, 2138.77));
         elseif (SelectIsland == "Prison") then
-            TweenDel(CFrame.new(4875.330078125, 5.6519818305969, 734.85021972656));
+            TweenDel(CFrame.new(4843.94, 20, 744.14));
         elseif (SelectIsland == "Magma Village") then
-            TweenDel(CFrame.new(- 5247.7163085938, 12.883934020996, 8504.96875));
+            TweenDel(CFrame.new(-5216.72, 28, 8370.07));
         elseif (SelectIsland == "Under Water Island") then
-            game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("requestEntrance", Vector3.new(61163.8515625, 11.6796875, 1819.7841796875));
+            local twg = TweenDel(CFrame.new(3933.55, 10, -1833.10))
+            if twg then twg.Completed:Wait() end
+            task.wait(3)
+            CommFEvent:InvokeServer("requestEntrance", Vector3.new(61163.8515625, 11.6796875, 1819.7841796875))
         elseif (SelectIsland == "Fountain City") then
-            TweenDel(CFrame.new(5127.1284179688, 59.501365661621, 4105.4458007813));
+            TweenDel(CFrame.new(4898.72, 4.84, 3818.18));
         elseif (SelectIsland == "Shank Room") then
             TweenDel(CFrame.new(- 1442.16553, 29.8788261, - 28.3547478));
         elseif (SelectIsland == "Mob Island") then
