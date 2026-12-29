@@ -2936,6 +2936,120 @@ local function TweenDel(pos)
     if BLV then BLV:Destroy() end
     if AT then AT:Destroy() end    
 end
+
+_G.AutoCoolShades = false
+local IsCoolShades = false
+
+StartLoop(function()
+    while task.wait(_G.FastAttack) do
+        if _G.AutoCoolShades == true then
+            IsCoolShades = true
+            pcall(function()
+                if game.Workspace.Enemies:FindFirstChild("Cyborg") then
+                    for _, bos in pairs(game.Workspace.Enemies:GetChildren()) do
+                        if bos:FindFirstChild("HumanoidRootPart") and bos:FindFirstChild("Humanoid") and bos.Humanoid.Health > 0 then
+                            if bos.Name == "Cyborg" then
+                                local PosD = bos.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosD)
+                                if tw then tw.Completed:Wait() end
+                                bos.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                bos.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    local targetPos = bos.HumanoidRootPart.CFrame * DefaultPos
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
+                                until _G.AutoCoolShades == false or bos.Humanoid.Health <= 0 or not bos.Parent or not IsAlive()
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end  
+                            end
+                        end
+                    end
+                else
+                    local TU = TweenToLocation(CFrame.new(6234.13, 7.67, 4875.47))
+                    if TU then TU.Completed:Wait() end
+                end
+            end)
+        elseif IsCoolShades == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            IsCoolShades = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
+
+_G.AutoMarineCape = false
+local AMC = false
+
+StartLoop(function()
+    while task.wait(_G.FastAttack) do
+        if _G.AutoMarineCape == true then
+            AMC = true
+            pcall(function()
+                if game.workspace.Enemies:FindFirstChild("Vice Admiral") then
+                    for _, enemy in pairs(game.workspace.Enemies:GetChildren()) do
+                        if enemy:FindFirstChild("HumanoidRootPart") and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                            if enemy.Name == "Vice Admiral" then
+                                local PosD = enemy.HumanoidRootPart.CFrame * DefaultPos
+                                local tw = TweenToLocation(PosD)
+                                if tw then tw.Completed:Wait() end
+                                enemy.HumanoidRootPart.Size = Vector3.new(50,50,50)
+                                enemy.Humanoid.WalkSpeed = 0
+                                repeat
+                                    task.wait(_G.FastAttack)
+                                    EquipWeapon(SelectedWeapon)
+                                    BusoEnabled()
+                                    GetAttack()
+                                    local targetPos = enemy.HumanoidRootPart.CFrame * DefaultPos
+                                    if (PlayerHUM.Position - targetPos.Position).Magnitude > 10 then
+                                        TweenToLocation(targetPos)
+                                    end
+                                until _G.AutoMarineCape == false or enemy.Humanoid.Health <= 0 or not enemy.Parent or not IsAlive()
+                                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                                local AT = PlayerHUM:FindFirstChild("Atacc")
+                                if BLV then BLV:Destroy() end
+                                if AT then AT:Destroy() end  
+                            end
+                        end
+                    end
+                else
+                    local TU = TweenToLocation(CFrame.new(-4876.09, 25.39, 4308.06))
+                    if TU then TU.Completed:Wait() end
+                end
+            end)
+        elseif AMC == true then
+            if CurrentTween then CurrentTween:Cancel() end
+            UnNoclip()
+            AMC = false
+            if PlayerHUM then
+                local BLV = PlayerHUM:FindFirstChild("LBodyVel")
+                local AT = PlayerHUM:FindFirstChild("Atacc")
+                if BLV then BLV:Destroy() end
+                if AT then AT:Destroy() end
+            end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.PlatformStand then
+                hum.PlatformStand = false
+            end
+        end
+    end
+end)
 ----------------------------------------------------------------------------------------------------
 ------------------------------------------UI--------------------------------------------------------
 
@@ -3390,6 +3504,70 @@ local AutoBazokaToggle = ItemsSection:Toggle({
 })
 
 
+local AutoCoolShadesToggle = ItemsSection:Toggle({
+    Title = "Auto Cool Shades",
+    Desc = "Auto get Cool Shades (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "autocoolshades_toggle",
+    Callback = function(state)
+        _G.AutoCoolShades = state
+    end
+})
+
+local AutoMarineCapeToggle = ItemsSection:Toggle({
+    Title = "Auto Marina Cape",
+    Desc = "Auto get Marine Cape (sea 1)", 
+    Icon = "power", 
+    Value = false, 
+    Type = "Toggle",
+    Locked = false, 
+    Flag = "automrncpe_toggle",
+    Callback = function(state)
+        _G.AutoMarineCape = state
+    end
+})
+
+
+
+
+local MiscSection = SHTab:Section({
+    Title = "Misc",
+    Box = true,
+    BoxBorder = true
+})
+
+
+local BuyAJumpB = MiscSection:Button({
+    Title = "Buy Air Jump",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyHaki", "Geppo")
+    end
+})
+
+local BuySoruB = MiscSection:Button({
+    Title = "Buy Soru",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyHaki", "Soru")
+    end
+})
+
+local BuyBusoB = MiscSection:Button({
+    Title = "Buy Buso",
+    Callback = function()
+        CommFEvent:InvokeServer("BuyHaki", "Buso")
+    end
+})
+
+local BuyBusoB = MiscSection:Button({
+    Title = "Buy Ken",
+    Callback = function()
+        CommFEvent:InvokeServer("KenTalk", "Buy")
+    end
+})
+
 
 
 local GetFruitTWT = FTab:Toggle({
@@ -3591,6 +3769,7 @@ if Sea1 then
     BuyBlackLegB:Unlock()
     BuyFishmanKarateB:Unlock()
     BuySharkManKarateB:Lock()
+    AutoRengokuToggle:Lock()
     DragonBreathB:Lock()
     BuySuperhumanB:Lock()
     BuyDeathStepB:Lock()
@@ -3606,6 +3785,7 @@ elseif Sea2 then
     DragonBreathB:Unlock()
     BuySuperhumanB:Unlock()
     BuyDeathStepB:Unlock()
+    AutoRengokuToggle:Unlock()
     BuyElectricClawB:Lock()
     BuyDragonTalonB:Lock()
     BuyGodhumanB:Lock()
@@ -3622,6 +3802,8 @@ elseif Sea3 then
     BuyDragonTalonB:Unlock()
     BuyGodhumanB:Unlock()
     BuySanguineArtB:Unlock()
+
+    AutoRengokuToggle:Lock()
 end
 
 if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
